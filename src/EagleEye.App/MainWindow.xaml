@@ -260,7 +260,10 @@
 
                 <!-- ===== Scan a File ===== -->
                 <ScrollViewer x:Name="ScanPage" VerticalScrollBarVisibility="Auto" Padding="36,28,20,24">
-                    <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+                    <Grid>
+                        <!-- Content fills the width up to 860 px and stays on the left. -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="860"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Scan a File" Style="{StaticResource PageTitle}"/>
                             <ContentControl Style="{StaticResource InfoMark}" Margin="12,6,0,0"
@@ -329,11 +332,15 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
 
                 <!-- ===== Check a Download ===== -->
                 <ScrollViewer x:Name="DownloadPage" VerticalScrollBarVisibility="Auto" Padding="36,28,20,24" Visibility="Collapsed">
-                    <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+                    <Grid>
+                        <!-- Content fills the width up to 860 px and stays on the left. -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="860"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Check a Download" Style="{StaticResource PageTitle}"/>
                             <ContentControl Style="{StaticResource InfoMark}" Margin="12,6,0,0"
@@ -396,11 +403,15 @@
                             </WrapPanel>
                         </Border>
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
 
                 <!-- ===== Quarantine ===== -->
                 <ScrollViewer x:Name="QuarantinePage" VerticalScrollBarVisibility="Auto" Padding="36,28,20,24" Visibility="Collapsed">
-                    <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+                    <Grid>
+                        <!-- Content fills the width up to 860 px and stays on the left. -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="860"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Quarantine" Style="{StaticResource PageTitle}"/>
                             <ContentControl Style="{StaticResource InfoMark}" Margin="12,6,0,0"
@@ -414,11 +425,15 @@
                         </Border>
                         <ItemsControl x:Name="QuarantineList" ItemTemplate="{StaticResource QuarantineTemplate}" Focusable="False"/>
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
 
                 <!-- ===== Scan History ===== -->
                 <ScrollViewer x:Name="HistoryPage" VerticalScrollBarVisibility="Auto" Padding="36,28,20,24" Visibility="Collapsed">
-                    <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+                    <Grid>
+                        <!-- Content fills the width up to 860 px and stays on the left. -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="860"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Scan History" Style="{StaticResource PageTitle}"/>
                             <ContentControl Style="{StaticResource InfoMark}" Margin="12,6,0,0"
@@ -436,6 +451,7 @@
                         </Border>
                         <ItemsControl x:Name="HistoryList" ItemTemplate="{StaticResource HistoryTemplate}" Focusable="False" Margin="0,8,0,0"/>
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
             </Grid>
         </Grid>

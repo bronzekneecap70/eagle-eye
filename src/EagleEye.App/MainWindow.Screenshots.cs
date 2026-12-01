@@ -42,7 +42,7 @@ public partial class MainWindow
             ("1-scan", () => { ResetScanPage(); ShowPage(Page.Scan); }),
             ("2-scan-result", () => { ShowPage(Page.Scan, speak: false); ShowSampleScan(); }),
             ("3-download", () => { ShowPage(Page.Download, speak: false); ShowSampleDownload(); }),
-            ("4-quarantine", () => { ShowPage(Page.Quarantine); ShowQuarantine(SampleQuarantine()); }),
+            ("4-quarantine", () => { ShowQuarantine(SampleQuarantine()); ShowPage(Page.Quarantine); }),
             ("5-history", () => { ShowPage(Page.History); ShowHistory(SampleHistory()); }),
         };
 

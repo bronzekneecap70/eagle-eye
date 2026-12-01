@@ -79,7 +79,7 @@ public partial class MainWindow : Window
         Talon.Say(page switch
         {
             Page.Download => "Show me the link. I check it without clicking.",
-            Page.Quarantine => Quarantine.Entries().Count == 0 ? "The lockup is empty. Good." : "Locked files stay here. They can't run.",
+            Page.Quarantine => QuarantineList.Items.Count == 0 ? "The lockup is empty. Good." : "Locked files stay here. They can't run.",
             Page.History => "My case files. They stay on this PC.",
             _ => "Drop a file in my briefcase. I check it before you open it.",
         });

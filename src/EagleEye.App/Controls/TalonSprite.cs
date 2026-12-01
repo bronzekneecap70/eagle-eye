@@ -29,18 +29,28 @@ public sealed class TalonSprite : FrameworkElement
     {
         SnapsToDevicePixels = true;
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
-        Loaded += (_, _) => HolidayCostume.Changed += InvalidateVisual;
-        Unloaded += (_, _) => HolidayCostume.Changed -= InvalidateVisual;
+        Loaded += (_, _) => HolidayCostume.Changed += Redraw;
+        Unloaded += (_, _) => HolidayCostume.Changed -= Redraw;
     }
 
-    protected override Size MeasureOverride(Size available) => new(Columns * Scale, Rows * Scale);
+    private void Redraw()
+    {
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
+
+    // A costume that reaches above his head (a tall hat) gets extra room on top,
+    // so it does not run into the speech bubble.
+    private static int HeadRoom => Math.Max(0, LookFor(HolidayCostume.Current).OriginY);
+
+    protected override Size MeasureOverride(Size available) => new(Columns * Scale, (Rows + HeadRoom) * Scale);
 
     protected override void OnRender(DrawingContext dc)
     {
         var look = LookFor(HolidayCostume.Current);
         dc.PushTransform(new TransformGroup
         {
-            Children = { new TranslateTransform(-look.OriginX, -look.OriginY), new ScaleTransform(Scale, Scale) },
+            Children = { new TranslateTransform(-look.OriginX, Math.Max(0, look.OriginY) - look.OriginY), new ScaleTransform(Scale, Scale) },
         });
         foreach (var (brush, shape) in look.Layers) dc.DrawGeometry(brush, null, shape);
         dc.Pop();

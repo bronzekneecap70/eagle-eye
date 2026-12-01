@@ -199,6 +199,15 @@
 
         <!-- Buttons -->
         <Style x:Key="BaseButton" TargetType="Button">
+            <Style.Resources>
+                <!-- A TextBlock set as button content finds its style through the button, not the template.
+                     The app-wide TextBlock style sets TextBrush, so here the text takes the button colour. -->
+                <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap"/>
+                    <Setter Property="FontFamily" Value="{StaticResource UiBoldFont}"/>
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Style>
+            </Style.Resources>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
@@ -216,11 +225,9 @@
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"
                                               RecognizesAccessKey="False">
                                 <ContentPresenter.Resources>
-                                    <!-- The app-wide TextBlock style sets TextBrush; inside a button the text takes the button colour. -->
                                     <Style TargetType="TextBlock">
                                         <Setter Property="TextWrapping" Value="Wrap"/>
                                         <Setter Property="FontFamily" Value="{StaticResource UiBoldFont}"/>
-                                        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                     </Style>
                                 </ContentPresenter.Resources>
                             </ContentPresenter>

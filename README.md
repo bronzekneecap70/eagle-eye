@@ -33,6 +33,11 @@ compare a downloaded file with the code (SHA-256, SHA-1 or MD5) that the downloa
 
 **Scan History**: your last 100 checks, on this PC only.
 
+**Right-click menu** (optional, off by default): gear menu > Right-click menu adds "Scan with Eagle Eye" to the
+right-click menu of files and folders (on Windows 11 under "Show more options"). It is two keys under
+`HKEY_CURRENT_USER\Software\Classes`, for your user only; turning it off removes them. A second start hands its
+file to the Eagle Eye that is already open.
+
 ## Privacy
 
 - Eagle Eye starts **Offline** and makes no connections until you switch it Online.

@@ -40,6 +40,12 @@ public partial class MainWindow : Window
                 await TakeScreenshotsAsync(folder);
                 return;
             }
+            SingleInstance.Listen(path => Dispatcher.BeginInvoke(async () => await OpenFromOutsideAsync(path)));
+            if (App.StartPath is { } start)
+            {
+                await ScanPathAsync(start);
+                return;
+            }
             Talon.Say(HolidayCostume.Current != Holiday.None
                 ? TalonLines.ForHoliday(HolidayCostume.Current)[0]
                 : "Agent on duty. Show me a file and I'll check it first.");
@@ -204,6 +210,7 @@ public partial class MainWindow : Window
         ThemeText.Text = "Theme: " + Theme.ChoiceText;
         ThemeButton.ToolTip = "Click to switch: Same as Windows, Dark, Light. \"Same as Windows\" follows your Windows setting for apps.";
         CostumeText.Text = "Holiday costumes: " + (HolidayCostume.Enabled ? "On" : "Off");
+        ShellMenuText.Text = "Right-click menu: " + (ShellMenu.Enabled ? "On" : "Off");
         CostumeButton.ToolTip = "Near a holiday (7 days before to 1 day after), Agent Talon wears a costume. Uses only your PC clock." +
                                 (HolidayCostume.Current != Holiday.None ? $" Now: {Holidays.Name(HolidayCostume.Current)}." : "");
     }
@@ -227,6 +234,49 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Log.Folder}\"") { UseShellExecute = true });
     }
 
+    // ---------- Right-click menu and second starts ----------
+
+    private void ShellMenu_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        var turnOn = !ShellMenu.Enabled;
+        if (turnOn && !MessageDialog.Confirm(this, "Add \"Scan with Eagle Eye\" to the right-click menu?",
+                "Right-click a file or folder and choose \"Scan with Eagle Eye\". On Windows 11 it is under \"Show more options\".\n\n" +
+                "Eagle Eye adds 2 small entries for your user only (no admin rights). Turn it off here at any time; that removes them.",
+                "Add to Right-Click Menu"))
+            return;
+        try
+        {
+            if (turnOn) ShellMenu.Enable();
+            else ShellMenu.Disable();
+            RefreshMenu();
+            MessageDialog.Show(this, turnOn ? "Right-click entry added" : "Right-click entry removed",
+                turnOn ? "Right-click a file or folder and choose \"Scan with Eagle Eye\". If you move EagleEye.exe, start it once from the new place."
+                       : "\"Scan with Eagle Eye\" is no longer in the right-click menu.");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Log.Warn("shell", $"Change failed: {ex.GetType().Name}");
+            MessageDialog.Show(this, "Nothing was changed", "Windows did not allow the change to the right-click menu.");
+        }
+    }
+
+    /// <summary>A second start (for example the right-click menu) sent a path, or "" to show the window.</summary>
+    private async Task OpenFromOutsideAsync(string path)
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        if (path.Length > 0) await ScanPathAsync(path);
+    }
+
+    private async Task ScanPathAsync(string path)
+    {
+        ShowPage(Page.Scan, speak: false);
+        if (Directory.Exists(path)) await ScanFolderAsync(path);
+        else if (File.Exists(path)) await ScanFileAsync(path);
+        else Talon.Say("I can't find that file. It may have moved.");
+    }
+
     // ---------- Drag and drop ----------
 
     private void Window_DragOver(object sender, DragEventArgs e)
@@ -244,7 +294,6 @@ public partial class MainWindow : Window
             Talon.Say("One at a time, please. Drop one file or one folder.");
             return;
         }
-        if (Directory.Exists(paths[0])) await ScanFolderAsync(paths[0]);
-        else await ScanFileAsync(paths[0]);
+        await ScanPathAsync(paths[0]);
     }
 }

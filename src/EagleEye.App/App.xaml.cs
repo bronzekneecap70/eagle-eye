@@ -11,6 +11,9 @@ public partial class App : Application
     /// <summary>Set by "--screenshots &lt;folder&gt;": the layout check for test builds.</summary>
     public static string? ScreenshotFolder { get; private set; }
 
+    /// <summary>Set by "--scan &lt;path&gt;" (the right-click menu): the file or folder to scan at start.</summary>
+    public static string? StartPath { get; private set; }
+
     /// <summary>The code of the last error, for the bug report.</summary>
     public static string? LastErrorCode { get; private set; }
 
@@ -19,12 +22,22 @@ public partial class App : Application
         var args = e.Args;
         var shots = Array.IndexOf(args, "--screenshots");
         if (shots >= 0 && shots + 1 < args.Length) ScreenshotFolder = Path.GetFullPath(args[shots + 1]);
+        var scan = Array.IndexOf(args, "--scan");
+        if (scan >= 0 && scan + 1 < args.Length) StartPath = args[scan + 1];
+
+        // A second start hands its file to the running copy and closes. Screenshot runs stay separate.
+        if (ScreenshotFolder is null && !SingleInstance.Claim(StartPath))
+        {
+            Environment.Exit(0);
+            return;
+        }
 
         DispatcherUnhandledException += OnUnhandledException;
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppData.Version}, {AppData.WindowsVersion}{(ScreenshotFolder is null ? "" : ", screenshot mode")}");
         Exit += (_, x) => Log.Info("app", $"Close, code {x.ApplicationExitCode}");
         Theme.Start();
+        if (ScreenshotFolder is null) ShellMenu.FollowMovedProgram();
         HolidayCostume.Start(args);
         base.OnStartup(e);
     }

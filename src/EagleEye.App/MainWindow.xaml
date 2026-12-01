@@ -231,6 +231,10 @@
                                         <Button x:Name="CostumeButton" Style="{StaticResource MenuButton}" Click="Costume_Click">
                                             <TextBlock x:Name="CostumeText"/>
                                         </Button>
+                                        <Button Style="{StaticResource MenuButton}" Click="ShellMenu_Click"
+                                                ToolTip="Adds &quot;Scan with Eagle Eye&quot; when you right-click a file or folder. For your user only. Off by default.">
+                                            <TextBlock x:Name="ShellMenuText"/>
+                                        </Button>
                                         <Rectangle Height="1" Fill="{DynamicResource LineBrush}" Margin="6,6"/>
                                         <Button Style="{StaticResource MenuButton}" Click="ReportBug_Click" ToolTip="Tell the maker what went wrong. You see the full text before it is sent.">
                                             <TextBlock Text="Report a Bug"/>

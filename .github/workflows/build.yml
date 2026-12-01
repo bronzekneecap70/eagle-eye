@@ -27,6 +27,12 @@ jobs:
           pip install fonttools
           python assets/fetch_fonts.py
 
+      # The list of released Pixel Posse files is refreshed on every build, so Eagle Eye never needs to go online for it.
+      - name: Pixel Posse app list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/update_family_list.py ${{ github.repository_owner }}
+
       - name: Test core logic
         run: dotnet run --project tests/EagleEye.Core.Tests -c Release
 

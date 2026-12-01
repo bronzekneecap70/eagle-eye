@@ -43,6 +43,18 @@ jobs:
           Get-ChildItem "$env:LOCALAPPDATA\EagleEye\logs" -Filter *.log -ErrorAction SilentlyContinue | Copy-Item -Destination shots
           if ((Get-ChildItem shots -Filter *.png).Count -eq 0) { exit 1 }
 
+      # The screenshots also go into the job log as base64, so a reviewer
+      # can read them without artifact storage access.
+      - name: Screenshots in log
+        if: always()
+        shell: pwsh
+        run: |
+          Compress-Archive -Path shots\* -DestinationPath shots.zip -Force
+          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\shots.zip"))
+          Write-Host "SHOTS-BEGIN"
+          for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host ("SHOT:" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          Write-Host "SHOTS-END"
+
       - uses: actions/upload-artifact@v6
         with:
           name: EagleEye

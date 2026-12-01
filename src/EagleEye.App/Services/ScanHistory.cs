@@ -31,6 +31,9 @@ public static class ScanHistory
 
     public static void Clear() => Save(Enumerable.Empty<HistoryEntry>());
 
+    /// <summary>Puts a saved list back (the Undo of Clear History).</summary>
+    public static void Replace(IEnumerable<HistoryEntry> entries) => Save(entries.Take(Keep));
+
     private static void Save(IEnumerable<HistoryEntry> entries)
     {
         AppData.Save("history.json", JsonSerializer.Serialize(entries.ToList()));

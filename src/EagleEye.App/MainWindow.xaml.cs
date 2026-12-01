@@ -60,7 +60,7 @@ public partial class MainWindow : Window
             }
             Talon.Say(HolidayCostume.Current != Holiday.None
                 ? TalonLines.ForHoliday(HolidayCostume.Current)[0]
-                : "Agent on duty. Show me a file and I'll check it first.");
+                : "Agent on duty. Nothing gets past me.");
         };
     }
 
@@ -96,10 +96,10 @@ public partial class MainWindow : Window
         if (!speak) return;
         Talon.Say(page switch
         {
-            Page.Download => "Show me the link. I check it without clicking.",
-            Page.Quarantine => QuarantineList.Items.Count == 0 ? "The lockup is empty. Good." : "Locked files stay here. They can't run.",
-            Page.History => "My case files. They stay on this PC.",
-            _ => "Drop a file in my briefcase. I check it before you open it.",
+            Page.Download => "Got a link from a stranger? Let me look first.",
+            Page.Quarantine => QuarantineList.Items.Count == 0 ? "Quiet shift. I like quiet." : "Everything in here stays under guard.",
+            Page.History => "Every case, on record.",
+            _ => "Agent on duty. Nothing gets past me.",
         });
     }
 
@@ -297,7 +297,7 @@ public partial class MainWindow : Window
         var news = release.NoteLines();
         var text = $"You have Eagle Eye {AppData.Version}. Version {release.Version} is out." +
                    (news.Count > 0 ? "\n\nWhat is new:\n" + string.Join("\n", news.Select(n => "• " + n)) : "") +
-                   $"\n\nEagle Eye downloads it (about {Math.Max(1, release.Size / 1_000_000)} MB), checks it against the release page, and starts again.";
+                   $"\n\nEagle Eye downloads it (about {Math.Max(1, release.Size / 1_000_000)} MB), checks it against the release page, and starts again. Your quarantine, history and settings stay. To go back later, download the old version from the release page.";
         if (!MessageDialog.Confirm(this, "Update Eagle Eye?", text, "Update Now")) return;
 
         var progress = new ProgressDialog(this, $"Downloading Eagle Eye {release.Version}...");
@@ -340,9 +340,15 @@ public partial class MainWindow : Window
             if (turnOn) ShellMenu.Enable();
             else ShellMenu.Disable();
             RefreshMenu();
-            MessageDialog.Show(this, turnOn ? "Right-click entry added" : "Right-click entry removed",
+            var undo = MessageDialog.Show(this, turnOn ? "Right-click entry added" : "Right-click entry removed",
                 turnOn ? "Right-click a file or folder and choose \"Scan with Eagle Eye\". If you move EagleEye.exe, start it once from the new place."
-                       : "\"Scan with Eagle Eye\" is no longer in the right-click menu.");
+                       : "\"Scan with Eagle Eye\" is no longer in the right-click menu.", null, "OK", "Undo") == 1;
+            if (undo)
+            {
+                if (turnOn) ShellMenu.Disable();
+                else ShellMenu.Enable();
+                RefreshMenu();
+            }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {

@@ -305,7 +305,7 @@
                                             ToolTip="Eagle Eye asks the antivirus that Windows already has to scan the file, checks the maker's signature, looks for name tricks and programs in disguise, and shows where the file came from. The file is not changed and never leaves this PC."/>
                         </StackPanel>
                         <Rectangle Width="44" Height="3" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Margin="0,8,0,10"/>
-                        <TextBlock Text="Drop a file or a folder here. I check it before you open it." FontSize="14"
+                        <TextBlock Text="Find out if a file is safe before you open it." FontSize="14"
                                    Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,18"/>
 
                         <!-- Empty: drop zone -->
@@ -385,6 +385,10 @@
                                 </WrapPanel>
                                 <TextBlock x:Name="FolderHeadline" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,16"/>
                                 <WrapPanel Margin="0,0,0,-8">
+                                    <Button x:Name="FolderQuarantineAllButton" Style="{StaticResource PrimaryButton}" Click="FolderQuarantineAll_Click"
+                                            ToolTip="Move every SUSPECT and THREAT file of this folder into Eagle Eye's locked folder. You can undo it.">
+                                        <TextBlock x:Name="FolderQuarantineAllText" Text="Quarantine All"/>
+                                    </Button>
                                     <Button Style="{StaticResource GhostButton}" Click="ChooseFolder_Click">
                                         <TextBlock Text="Scan Another Folder"/>
                                     </Button>
@@ -489,6 +493,16 @@
                         <Rectangle Width="44" Height="3" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Margin="0,8,0,10"/>
                         <TextBlock Text="Files here are locked away and cannot run." FontSize="14" Foreground="{DynamicResource MutedBrush}"
                                    TextWrapping="Wrap" Margin="0,0,0,18"/>
+                        <WrapPanel x:Name="QuarantineBulk" Margin="0,0,0,6">
+                            <Button Style="{StaticResource GhostButton}" Click="RestoreAll_Click"
+                                    ToolTip="Put every file back where it came from. You can undo it.">
+                                <TextBlock Text="Restore All"/>
+                            </Button>
+                            <Button Style="{StaticResource DangerButton}" Click="DeleteAll_Click"
+                                    ToolTip="Delete every file in quarantine. This cannot be undone, so Eagle Eye asks twice.">
+                                <TextBlock Text="Delete All Forever"/>
+                            </Button>
+                        </WrapPanel>
                         <Border x:Name="QuarantineEmpty" Style="{StaticResource Card}">
                             <TextBlock Text="Nothing in quarantine. All quiet." FontSize="14" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                         </Border>

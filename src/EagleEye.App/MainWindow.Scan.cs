@@ -126,26 +126,9 @@ public partial class MainWindow
     private void QuarantineFile_Click(object sender, RoutedEventArgs e)
     {
         if (_scannedPath is not { } path || _facts is null || _verdict is null) return;
-        var name = Path.GetFileName(path);
-        if (!MessageDialog.Confirm(this, "Move this file to quarantine?",
-                $"\"{name}\" moves into Eagle Eye's locked folder and gets a new name, so it cannot run. " +
-                "You can restore it from the Quarantine tab at any time.",
-                "Move to Quarantine"))
-            return;
-        try
-        {
-            Quarantine.Add(path, _verdict.Level, _facts.Sha256);
-            _scannedPath = null;
-            QuarantineButton.Visibility = Visibility.Collapsed;
-            Talon.Say("File quarantined. Not on my watch.");
-            MessageDialog.Show(this, "File quarantined", $"\"{name}\" is locked away and cannot run. Find it in the Quarantine tab.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.Warn("quarantine", $"Move failed: {ex.GetType().Name}");
-            MessageDialog.Show(this, "The file was not moved",
-                "Windows did not allow the move. The file may be open in another program. Close it and try again.");
-        }
+        if (QuarantineFiles(new[] { (path, _verdict.Level, _facts.Sha256) }).Count == 0) return;
+        _scannedPath = null;
+        QuarantineButton.Visibility = Visibility.Collapsed;
     }
 
     private async void CheckOnline_Click(object sender, RoutedEventArgs e)

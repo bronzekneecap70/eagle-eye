@@ -135,6 +135,9 @@ public partial class MainWindow
             .ThenBy(f => f.Shown, StringComparer.OrdinalIgnoreCase)
             .Select(f => new FolderRow(f.Shown, f.Verdict.Level, f.Verdict.Headline, f.Path is not null && f.Verdict.Level is VerdictLevel.Threat or VerdictLevel.Suspect, f))
             .ToList();
+        var canMove = problems.Count(f => f.Path is not null);
+        FolderQuarantineAllButton.Visibility = Vis(canMove > 1);
+        FolderQuarantineAllText.Text = $"Quarantine All {canMove}";
         FolderAllText.Text = _folderShowAll ? "Show Problems Only" : $"Show All {files.Count} Files";
         FolderAllButton.Visibility = Vis(files.Count > problems.Count);
         FolderNoProblems.Visibility = Vis(!_folderShowAll && problems.Count == 0 && files.Count > 0);
@@ -169,28 +172,25 @@ public partial class MainWindow
 
     private void FolderQuarantine_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: FolderRow { File: FolderFile { Path: { } path } file } } || _folderFiles is null) return;
-        var name = Path.GetFileName(path);
-        if (!MessageDialog.Confirm(this, "Move this file to quarantine?",
-                $"\"{name}\" moves into Eagle Eye's locked folder and gets a new name, so it cannot run. " +
-                "You can restore it from the Quarantine tab at any time.",
-                "Move to Quarantine"))
-            return;
-        try
+        if (sender is Button { Tag: FolderRow { File: FolderFile file } }) QuarantineFolderFiles(new[] { file });
+    }
+
+    private void FolderQuarantineAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_folderFiles is null) return;
+        QuarantineFolderFiles(_folderFiles.Where(f => f.Path is not null && f.Verdict.Level is VerdictLevel.Threat or VerdictLevel.Suspect).ToList());
+    }
+
+    private void QuarantineFolderFiles(IReadOnlyList<FolderFile> files)
+    {
+        if (_folderFiles is null) return;
+        var moved = QuarantineFiles(files.Where(f => f.Path is not null).Select(f => (f.Path!, f.Verdict.Level, f.Facts.Sha256)).ToList());
+        foreach (var (path, _) in moved)
         {
-            Quarantine.Add(path, file.Verdict.Level, file.Facts.Sha256);
-            var index = _folderFiles.IndexOf(file);
-            if (index >= 0) _folderFiles[index] = file with { Path = null, Shown = file.Shown + "  (in quarantine)" };
-            ShowFolderResult();
-            Talon.Say("File quarantined. Not on my watch.");
-            MessageDialog.Show(this, "File quarantined", $"\"{name}\" is locked away and cannot run. Find it in the Quarantine tab.");
+            var index = _folderFiles.FindIndex(f => f.Path == path);
+            if (index >= 0) _folderFiles[index] = _folderFiles[index] with { Path = null, Shown = _folderFiles[index].Shown + "  (in quarantine)" };
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.Warn("quarantine", $"Move failed: {ex.GetType().Name}");
-            MessageDialog.Show(this, "The file was not moved",
-                "Windows did not allow the move. The file may be open in another program. Close it and try again.");
-        }
+        ShowFolderResult();
     }
 
     /// <summary>Forget the folder result (a new single-file scan replaces it).</summary>

@@ -239,11 +239,12 @@ public partial class MainWindow : Window
     {
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths) return;
         ShowPage(Page.Scan, speak: false);
-        if (paths.Length > 1 || Directory.Exists(paths[0]))
+        if (paths.Length > 1)
         {
-            Talon.Say("One file at a time, please. I don't scan folders yet.");
+            Talon.Say("One at a time, please. Drop one file or one folder.");
             return;
         }
-        await ScanFileAsync(paths[0]);
+        if (Directory.Exists(paths[0])) await ScanFolderAsync(paths[0]);
+        else await ScanFileAsync(paths[0]);
     }
 }

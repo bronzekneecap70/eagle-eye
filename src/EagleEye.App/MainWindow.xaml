@@ -81,6 +81,33 @@
             </Border>
         </DataTemplate>
 
+        <DataTemplate x:Key="FolderTemplate" DataType="{x:Type app:FolderRow}">
+            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <c:VerdictTag Level="{Binding Verdict}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,2,0,0"/>
+                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource UiBoldFont}" FontSize="14" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Headline}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <WrapPanel Grid.Column="2" VerticalAlignment="Top" MaxWidth="260">
+                        <Button Style="{StaticResource GhostButton}" Padding="12,6" Tag="{Binding}" Click="FolderDetails_Click">
+                            <TextBlock Text="Details"/>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" Padding="12,6" Tag="{Binding}" Click="FolderQuarantine_Click"
+                                Visibility="{Binding QuarantineVisibility}"
+                                ToolTip="Move the file into Eagle Eye's locked folder, where it cannot run. You can restore it later.">
+                            <TextBlock Text="Quarantine"/>
+                        </Button>
+                    </WrapPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
         <DataTemplate x:Key="HistoryTemplate" DataType="{x:Type app:HistoryRow}">
             <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="4,10">
                 <Grid>
@@ -270,7 +297,7 @@
                                             ToolTip="Eagle Eye asks the antivirus that Windows already has to scan the file, checks the maker's signature, looks for name tricks and programs in disguise, and shows where the file came from. The file is not changed and never leaves this PC."/>
                         </StackPanel>
                         <Rectangle Width="44" Height="3" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Margin="0,8,0,10"/>
-                        <TextBlock Text="Drop a file here, or choose one. I check it before you open it." FontSize="14"
+                        <TextBlock Text="Drop a file or a folder here. I check it before you open it." FontSize="14"
                                    Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,18"/>
 
                         <!-- Empty: drop zone -->
@@ -278,14 +305,19 @@
                             <Rectangle RadiusX="4" RadiusY="4" Stroke="{DynamicResource HighlightBrush}" StrokeThickness="2" StrokeDashArray="5 4"
                                        Fill="{DynamicResource CardBrush}"/>
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
-                                <TextBlock Text="Drop a file here" FontFamily="{StaticResource TitleFont}" FontWeight="Bold" FontSize="22"
+                                <TextBlock Text="Drop a file or folder here" FontFamily="{StaticResource TitleFont}" FontWeight="Bold" FontSize="22"
                                            HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
                                 <TextBlock Text="Programs, installers, archives, documents: any file." FontSize="13" Foreground="{DynamicResource MutedBrush}"
                                            HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,16"/>
-                                <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Margin="0" Click="ChooseFile_Click"
-                                        Padding="22,10">
-                                    <TextBlock Text="Choose a File" FontSize="14"/>
-                                </Button>
+                                <WrapPanel HorizontalAlignment="Center">
+                                    <Button Style="{StaticResource PrimaryButton}" Click="ChooseFile_Click" Padding="22,10">
+                                        <TextBlock Text="Choose a File" FontSize="14"/>
+                                    </Button>
+                                    <Button Style="{StaticResource GhostButton}" Click="ChooseFolder_Click" Padding="22,10" Margin="0,0,0,8"
+                                            ToolTip="Check every file in a folder, for example Downloads. Up to 500 files, subfolders included.">
+                                        <TextBlock Text="Scan a Folder" FontSize="14"/>
+                                    </Button>
+                                </WrapPanel>
                             </StackPanel>
                         </Grid>
 
@@ -294,7 +326,7 @@
                             <StackPanel>
                                 <TextBlock x:Name="BusyName" FontFamily="{StaticResource UiBoldFont}" FontSize="15" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="BusyStep" FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,12"/>
-                                <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource AccentBrush}"
+                                <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Height="4" Foreground="{DynamicResource AccentBrush}"
                                              Background="{DynamicResource InputBrush}" BorderThickness="0"/>
                                 <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,14,0,0" Click="CancelScan_Click">
                                     <TextBlock Text="Cancel"/>
@@ -312,6 +344,9 @@
                                 </WrapPanel>
                                 <TextBlock x:Name="ScanHeadline" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,16"/>
                                 <WrapPanel Margin="0,0,0,-8">
+                                    <Button x:Name="BackToFolderButton" Style="{StaticResource GhostButton}" Click="BackToFolder_Click" Visibility="Collapsed">
+                                        <TextBlock Text="Back to Folder"/>
+                                    </Button>
                                     <Button x:Name="QuarantineButton" Style="{StaticResource PrimaryButton}" Click="QuarantineFile_Click"
                                             ToolTip="Move the file into Eagle Eye's locked folder, where it cannot run. You can restore it later.">
                                         <TextBlock Text="Move to Quarantine"/>
@@ -329,6 +364,32 @@
                                 </WrapPanel>
                                 <ItemsControl x:Name="ScanFindings" ItemTemplate="{StaticResource FindingTemplate}" Margin="0,14,0,0"
                                               Visibility="Collapsed" Focusable="False"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Folder result -->
+                        <Border x:Name="FolderResult" Style="{StaticResource Card}" Visibility="Collapsed">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <c:VerdictTag x:Name="FolderTag" Big="True" Margin="0,0,14,8"/>
+                                    <TextBlock x:Name="FolderName" FontFamily="{StaticResource UiBoldFont}" FontSize="17" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="0,0,0,8"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="FolderHeadline" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,16"/>
+                                <WrapPanel Margin="0,0,0,-8">
+                                    <Button Style="{StaticResource GhostButton}" Click="ChooseFolder_Click">
+                                        <TextBlock Text="Scan Another Folder"/>
+                                    </Button>
+                                    <Button Style="{StaticResource GhostButton}" Click="ChooseFile_Click">
+                                        <TextBlock Text="Scan a File"/>
+                                    </Button>
+                                    <Button x:Name="FolderAllButton" Style="{StaticResource GhostButton}" Click="FolderAll_Click">
+                                        <TextBlock x:Name="FolderAllText" Text="Show All Files"/>
+                                    </Button>
+                                </WrapPanel>
+                                <TextBlock x:Name="FolderNoProblems" Text="Nothing to act on. Every file passed." FontSize="13"
+                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,16,0,0" Visibility="Collapsed"/>
+                                <ItemsControl x:Name="FolderList" ItemTemplate="{StaticResource FolderTemplate}" Margin="0,14,0,0" Focusable="False"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>

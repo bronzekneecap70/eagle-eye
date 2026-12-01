@@ -41,6 +41,7 @@ public partial class MainWindow
         {
             ("1-scan", () => { ResetScanPage(); ShowPage(Page.Scan); }),
             ("2-scan-result", () => { ShowPage(Page.Scan, speak: false); ShowSampleScan(); }),
+            ("2b-folder-result", () => { ShowPage(Page.Scan, speak: false); ShowSampleFolder(); }),
             ("3-download", () => { ShowPage(Page.Download, speak: false); ShowSampleDownload(); }),
             ("4-quarantine", () => { ShowQuarantine(SampleQuarantine()); ShowPage(Page.Quarantine); }),
             ("5-history", () => { ShowPage(Page.History); ShowHistory(SampleHistory()); }),
@@ -91,6 +92,7 @@ public partial class MainWindow
         _facts = null;
         _verdict = null;
         _scannedPath = null;
+        ClearFolder();
         ShowScanState(busy: false);
     }
 
@@ -109,6 +111,39 @@ public partial class MainWindow
         }, remember: false);
         ScanFindings.Visibility = Visibility.Visible;
         DetailsText.Text = "Hide Details";
+    }
+
+    private void ShowSampleFolder()
+    {
+        static ScanFacts Sample(string name, ContentType content, SignatureFacts signature, ArchiveFacts? archive = null) => new()
+        {
+            FileName = name,
+            Size = 1_000_000,
+            Content = content,
+            Sha256 = new string('0', 64),
+            Antivirus = new AntivirusFacts(AntivirusState.Clean, "Microsoft Defender Antivirus"),
+            Signature = signature,
+            Origin = new OriginFacts(3, "downloads.example"),
+            Archive = archive,
+        };
+        var unsigned = new SignatureFacts(SignatureState.Unsigned);
+        var signed = new SignatureFacts(SignatureState.Valid, "Example Software Ltd");
+        var samples = new[]
+        {
+            Sample("free_skins_pack.zip", ContentType.Zip, SignatureFacts.NotChecked, new ArchiveFacts(3, 1, 0, new[] { "skins_preview.png.exe" })),
+            Sample("invoice_october.pdf.exe", ContentType.Program, unsigned),
+            Sample("mod-loader.exe", ContentType.Program, unsigned),
+            Sample("GameLauncherSetup.exe", ContentType.Program, signed),
+            Sample("patch-notes.pdf", ContentType.Pdf, SignatureFacts.NotChecked),
+            Sample("wallpaper.png", ContentType.Image, SignatureFacts.NotChecked),
+        };
+        _folderFiles = samples.Select(f => new FolderFile("sample", f.FileName, f, FileVerdict.Decide(f, FamilyApps.None))).ToList();
+        _folderPath = "Downloads";
+        _folderUnreadable = 0;
+        _folderAtLimit = false;
+        _folderShowAll = false;
+        ShowFolderResult();
+        Talon.Say(TalonLines.ForVerdict(VerdictLevel.Threat));
     }
 
     private void ShowSampleDownload()

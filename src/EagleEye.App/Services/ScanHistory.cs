@@ -4,7 +4,7 @@ using EagleEye.Core.Scanning;
 
 namespace EagleEye.App.Services;
 
-public sealed record HistoryEntry(DateTime When, string Name, VerdictLevel Verdict, string Headline, bool IsLink = false);
+public sealed record HistoryEntry(DateTime When, string Name, VerdictLevel Verdict, string Headline, bool IsLink = false, bool IsFolder = false);
 
 /// <summary>The last 100 scans and link checks, on this PC only. "Clear History" removes them.</summary>
 public static class ScanHistory

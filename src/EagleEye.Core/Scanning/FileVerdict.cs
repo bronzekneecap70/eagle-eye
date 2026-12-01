@@ -20,14 +20,16 @@ public sealed record FileVerdictResult(VerdictLevel Level, string Headline, IRea
 /// </summary>
 public static class FileVerdict
 {
-    public static FileVerdictResult Decide(ScanFacts facts)
+    /// <param name="family">The released Pixel Posse builds; <see cref="FamilyApps.BuiltIn"/> when null.</param>
+    public static FileVerdictResult Decide(ScanFacts facts, FamilyApps? family = null)
     {
+        family ??= FamilyApps.BuiltIn;
         var findings = new List<Finding>
         {
             AntivirusLine(facts.Antivirus),
             TypeLine(facts),
             NameLine(facts),
-            SignatureLine(facts),
+            SignatureLine(facts, family),
             OriginLine(facts.Origin),
         };
         if (facts.Archive is { } archive) findings.Add(ArchiveLine(archive, facts.Origin));
@@ -109,9 +111,13 @@ public static class FileVerdict
         _ => new(Check.FileName, FindingLevel.Good, "No tricks in the name", "The name shows the real file type."),
     };
 
-    private static Finding SignatureLine(ScanFacts facts)
+    private static Finding SignatureLine(ScanFacts facts, FamilyApps family)
     {
         var sig = facts.Signature;
+        if (family.Find(facts.Sha256) is { } build)
+            return new(Check.Signature, FindingLevel.Good, $"Pixel Posse: {build.App} {build.Version}",
+                $"This is the official {build.App} {build.Version} file. Its fingerprint matches the one on the app's GitHub release page. " +
+                "Pixel Posse apps are not signed, so Eagle Eye checks the fingerprint instead.");
         if (sig.State == SignatureState.Valid)
             return new(Check.Signature, FindingLevel.Good, $"Signed by {sig.Signer ?? "a known maker"}",
                 "The maker signed the file, and nobody changed it after that. A signature says who made it, not that it is safe.");
@@ -120,6 +126,14 @@ public static class FileVerdict
                 "The file has a signature, but Windows does not accept it. The file may have been changed after it was signed.");
 
         var runsCode = FileKinds.Of(facts.Extension) == FileKind.RunsCode || facts.Content is ContentType.Program;
+        if (sig.State != SignatureState.Valid && runsCode && family.AppNamedIn(facts.FileName) is { } app)
+            return facts.Origin.FromInternet
+                ? new(Check.Signature, FindingLevel.Warning, $"Not an official {app} file",
+                    $"The name says {app}, but the fingerprint does not match any official release. " +
+                    "Get the app from its GitHub release page, or check for a newer Eagle Eye that knows the latest version.")
+                : new(Check.Signature, FindingLevel.Info, $"Not a released {app} file",
+                    $"The name says {app}, but the fingerprint does not match any official release. " +
+                    "This is normal for a test build. It was not downloaded, so it was made or copied on this PC.");
         if (sig.State == SignatureState.Unsigned && runsCode)
             return facts.Origin.FromInternet
                 ? new(Check.Signature, FindingLevel.Warning, "No known maker",

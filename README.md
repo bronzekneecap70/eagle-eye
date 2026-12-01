@@ -9,14 +9,15 @@ Agent Talon, a bald eagle in a black suit, does the checking. Your files never l
 
 ## What it checks
 
-**Scan a File**: drop a file on the window, or choose one.
+**Scan a File**: drop a file on the window, or choose one. Drop a folder (or click Scan a Folder) to check up to
+500 files at once, for example your Downloads folder; only the problem files are listed.
 
 | Check | What it looks for |
 |---|---|
 | Antivirus | Asks the antivirus that Windows already has (Microsoft Defender, or another one through the Windows scan interface). Nothing is removed. |
 | File type | A program in disguise: a file named `.pdf` or `.jpg` that is really a program. |
 | File name | Name tricks: `photo.jpg.exe`, hidden endings, invisible letters that flip the name. |
-| Maker | The digital signature: who made the file, and whether it was changed after signing. Checked offline. |
+| Maker | The digital signature: who made the file, and whether it was changed after signing. Checked offline. Pixel Posse apps are not signed; Eagle Eye knows their released files by fingerprint (`src/EagleEye.Core/Data/family-apps.json`, refreshed with `tools/update_family_list.py`). |
 | Came from | The website Windows noted when the file was downloaded. |
 | Inside | For zip files: programs, password locks and name tricks inside. Nothing is unpacked. |
 

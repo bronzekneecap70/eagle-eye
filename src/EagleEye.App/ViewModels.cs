@@ -64,8 +64,14 @@ public sealed record HistoryRow(Services.HistoryEntry Entry)
 {
     public string Name => Entry.Name;
     public string When => Entry.When.Date == DateTime.Today ? $"Today, {Entry.When:HH:mm}" : $"{Entry.When:d MMM yyyy, HH:mm}";
-    public string Kind => Entry.IsLink ? "Link" : "File";
+    public string Kind => Entry.IsLink ? "Link" : Entry.IsFolder ? "Folder" : "File";
     public string Headline => Entry.Headline;
     public VerdictLevel Verdict => Entry.Verdict;
     public bool IsLink => Entry.IsLink;
+}
+
+/// <summary>One file in a folder scan. File is the scan behind it (kept as object so the page code owns its type).</summary>
+public sealed record FolderRow(string Name, VerdictLevel Verdict, string Headline, bool CanQuarantine, object File)
+{
+    public Visibility QuarantineVisibility => CanQuarantine ? Visibility.Visible : Visibility.Collapsed;
 }

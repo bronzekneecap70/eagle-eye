@@ -30,6 +30,7 @@ public partial class MainWindow
         _scanCancel?.Cancel();
         using var cancel = new CancellationTokenSource();
         _scanCancel = cancel;
+        ClearFolder();
         ShowScanState(busy: true);
         BusyName.Text = Path.GetFileName(path);
         BusyStep.Text = "Reading the file...";
@@ -70,9 +71,11 @@ public partial class MainWindow
 
     private void ShowScanState(bool busy)
     {
-        DropZone.Visibility = Vis(!busy && _facts is null);
+        var folder = !busy && _showFolder && _folderFiles is not null;
+        DropZone.Visibility = Vis(!busy && !folder && _facts is null);
         ScanBusy.Visibility = Vis(busy);
-        ScanResult.Visibility = Vis(!busy && _facts is not null);
+        ScanResult.Visibility = Vis(!busy && !folder && _facts is not null);
+        FolderResult.Visibility = Vis(folder);
     }
 
     private void ShowScanResult(ScanFacts facts, bool remember)
@@ -91,6 +94,7 @@ public partial class MainWindow
         QuarantineButton.Visibility = Vis(risky && _scannedPath is not null);
         QuarantineButton.Style = (Style)FindResource(_verdict.Level == VerdictLevel.Threat ? "PrimaryButton" : "GhostButton");
         OnlineButton.Visibility = Vis(facts.Online.State == OnlineState.NotAsked && facts.Sha256.Length > 0);
+        BackToFolderButton.Visibility = Vis(_folderFiles is not null);
         ShowScanState(busy: false);
         Talon.Say(TalonLines.ForVerdict(_verdict.Level));
 

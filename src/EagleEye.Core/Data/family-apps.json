@@ -1,0 +1,112 @@
+{
+  "builds": [
+    {
+      "app": "Cowboy Cooling",
+      "version": "1.0.0",
+      "file": "CowboyCooling.exe",
+      "sha256": "d4f43e2e5eb2eef0ff3af08c0283866752fceae7faa8d742938c391bf883c674"
+    },
+    {
+      "app": "Cowboy Cooling",
+      "version": "1.0.0",
+      "file": "CowboyCooling.zip",
+      "sha256": "c9433d2e859979fa979eaf6294bc0f5c5d51e9e06cb220f79b5f674e9bda5367"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.0.0",
+      "file": "SettingsSensei.exe",
+      "sha256": "f5a37e742d0224fc1533570651de52a69787112acabfcfe972205cc760073291"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.0.0",
+      "file": "SettingsSensei.zip",
+      "sha256": "eabf0785fa4f736f07aa87136c9ed9f8144978da01177f6cfb0c0f93ba451dea"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.1.0",
+      "file": "SettingsSensei.exe",
+      "sha256": "06847df3f1bd41e7f908f8750cd54031aa734f3e7d93c346e78c29ca142e6f4d"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.1.0",
+      "file": "SettingsSensei.zip",
+      "sha256": "e9d33f1b0280e72ac5449323236d75a4f3796b6cf977d0d924856f3244a86ead"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.2.0",
+      "file": "SettingsSensei.exe",
+      "sha256": "3919d2157595b0f755c178de1887564d8f0d5838a840d14a74cdacdb650e7b69"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.2.0",
+      "file": "SettingsSensei.zip",
+      "sha256": "5f57695cca21217aace7e9904df7fb11f48745532dd59738b2c6d953b2c94a01"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.3.0",
+      "file": "SettingsSensei.exe",
+      "sha256": "ad08538c90e9ac946c2583fff6aa76d055bb3dfb09c89012ad6456a29b88f011"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.3.0",
+      "file": "SettingsSensei.zip",
+      "sha256": "33868f1bb1cb98e4aa6506178ef40a6be716d2e223d3342bea42cc7c9eb20522"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.4.0",
+      "file": "SettingsSensei.exe",
+      "sha256": "e3732f7ea41dcf43a9206457ce6ad95ea37e7bd23aa980cf20421546f5d124cd"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.4.0",
+      "file": "SettingsSensei.zip",
+      "sha256": "4dfcbb56a62efa209ca503a7e834a3d1380a1bf914327c5a142e1d490281524f"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.5.0",
+      "file": "SettingsSensei.exe",
+      "sha256": "89865052ba7811294be159d7507c7af9ae356fdeeb6d7e319fdae7b92aa325ad"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.5.0",
+      "file": "SettingsSensei.zip",
+      "sha256": "747331fcdbf5c4b8cef6759065f07b21977f6a70a07ca4d93ac5b7e51f0fa60b"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.5.1",
+      "file": "SettingsSensei.exe",
+      "sha256": "570b68187b46b7d9e6fa16335b07acaab232ea6a2f0d696e79a19b4535246290"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.5.1",
+      "file": "SettingsSensei.zip",
+      "sha256": "e932f88008f8f1c458215dcb24811c5502b046fda4b1435c29225b60ea3bacc2"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.5.2",
+      "file": "SettingsSensei.exe",
+      "sha256": "0bbb28a64a3af91a77f87d2a62a76c667f566bb372473f267ac0bcc907dc151e"
+    },
+    {
+      "app": "Settings Sensei",
+      "version": "1.5.2",
+      "file": "SettingsSensei.zip",
+      "sha256": "d34302f1b80c197ca23ffb9eb6c7d21d4422a4250c7265e3753699c610e6c9e1"
+    }
+  ]
+}

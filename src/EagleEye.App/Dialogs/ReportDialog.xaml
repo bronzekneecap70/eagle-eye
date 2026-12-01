@@ -1,0 +1,42 @@
+<Window x:Class="EagleEye.App.Dialogs.ReportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Eagle Eye" Width="620" SizeToContent="Height" MinHeight="420"
+        ResizeMode="CanResizeWithGrip" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}" FontFamily="{StaticResource UiFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="4"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Rectangle Fill="{DynamicResource AccentBrush}"/>
+        <StackPanel Grid.Row="1" Margin="26,20,26,18">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="TitleText" FontFamily="{StaticResource TitleFont}" FontWeight="Bold" FontSize="19" TextWrapping="Wrap"/>
+                <ContentControl x:Name="PrivacyInfo" Style="{StaticResource InfoMark}"
+                                ToolTip="You see the full text before it goes out. It goes to a private inbox that only the maker can read. Your name, PC name and files are never added."/>
+            </StackPanel>
+            <TextBlock x:Name="LeadText" FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+            <TextBox x:Name="InputText" Style="{StaticResource InputBox}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110"
+                     MaxHeight="220" VerticalScrollBarVisibility="Auto" TextChanged="Message_TextChanged"/>
+            <CheckBox x:Name="AttachLog" Margin="0,12,0,0" Checked="AttachLog_Changed" Unchecked="AttachLog_Changed">
+                <TextBlock Text="Attach the log (what Eagle Eye did in the last days, without file names, user name or PC name)"/>
+            </CheckBox>
+            <TextBlock Text="THIS IS WHAT WILL BE SENT" Style="{StaticResource SectionLabel}" Margin="0,16,0,6"/>
+            <TextBox x:Name="PreviewBox" Style="{StaticResource InputBox}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas"
+                     FontSize="11" MinHeight="90" MaxHeight="200" VerticalScrollBarVisibility="Auto"/>
+            <TextBlock x:Name="StatusText" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+            <WrapPanel HorizontalAlignment="Right" Margin="0,16,-8,-8">
+                <Button x:Name="SendButton" Style="{StaticResource PrimaryButton}" Click="Send_Click" IsEnabled="False" MinWidth="90">
+                    <TextBlock Text="Send"/>
+                </Button>
+                <Button Style="{StaticResource GhostButton}" Click="Copy_Click" ToolTip="Copy the text, for example to paste it into a message.">
+                    <TextBlock Text="Copy Text"/>
+                </Button>
+                <Button Style="{StaticResource GhostButton}" IsCancel="True" Click="Cancel_Click" MinWidth="90">
+                    <TextBlock Text="Cancel"/>
+                </Button>
+            </WrapPanel>
+        </StackPanel>
+    </Grid>
+</Window>

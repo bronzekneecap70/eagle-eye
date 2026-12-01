@@ -1,0 +1,167 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using EagleEye.App.Services;
+using EagleEye.Core;
+using EagleEye.Core.Scanning;
+
+namespace EagleEye.App;
+
+/// <summary>
+/// Layout check for test builds: "EagleEye.exe --screenshots &lt;folder&gt;" shows every page at three window sizes
+/// (window, full screen wide, full screen tall) in dark and light, saves a PNG of each, and closes.
+/// It uses made-up sample data, saves no settings, touches no files and makes no connections.
+/// </summary>
+public partial class MainWindow
+{
+    private static readonly (string Name, int Width, int Height)[] ShotSizes =
+    {
+        ("1-window", 1280, 800),
+        ("2-wide", 1920, 1040),
+        ("3-tall", 1080, 1880),
+    };
+
+    private async Task TakeScreenshotsAsync(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Network.SetEnabled(false, save: false);
+        Log.Info("screenshots", "Start");
+
+        // Windows does not let a window grow past the build machine's screen, so the page moves into a Canvas
+        // (no size limit) and gets each test size itself.
+        var root = RootGrid;
+        Content = null;
+        var canvas = new Canvas();
+        canvas.Children.Add(root);
+        Content = canvas;
+
+        var pages = new (string Name, Action Show)[]
+        {
+            ("1-scan", () => { ResetScanPage(); ShowPage(Page.Scan); }),
+            ("2-scan-result", () => { ShowPage(Page.Scan, speak: false); ShowSampleScan(); }),
+            ("3-download", () => { ShowPage(Page.Download, speak: false); ShowSampleDownload(); }),
+            ("4-quarantine", () => { ShowPage(Page.Quarantine); ShowQuarantine(SampleQuarantine()); }),
+            ("5-history", () => { ShowPage(Page.History); ShowHistory(SampleHistory()); }),
+        };
+
+        foreach (var theme in new[] { ThemeChoice.Dark, ThemeChoice.Light })
+        {
+            Theme.Set(theme, save: false);
+            foreach (var (sizeName, w, h) in ShotSizes)
+            {
+                root.Width = w;
+                root.Height = h;
+                foreach (var (page, show) in pages)
+                {
+                    show();
+                    await Task.Delay(2200); // layout, bubble pop-in and typing
+                    Save(root, Path.Combine(folder, $"{sizeName}-{theme.ToString().ToLowerInvariant()}-{page}.png"), withMenu: false);
+                }
+                ResetScanPage();
+                ShowPage(Page.Scan, speak: false);
+                SettingsMenu.IsOpen = true;
+                await Task.Delay(700);
+                Save(root, Path.Combine(folder, $"{sizeName}-{theme.ToString().ToLowerInvariant()}-6-menu.png"), withMenu: true);
+                SettingsMenu.IsOpen = false;
+            }
+        }
+
+        // Every holiday costume once, in the normal window.
+        root.Width = 1280;
+        root.Height = 800;
+        Theme.Set(ThemeChoice.Dark, save: false);
+        ResetScanPage();
+        ShowPage(Page.Scan, speak: false);
+        foreach (var holiday in Enum.GetValues<Holiday>().Where(h => h != Holiday.None))
+        {
+            HolidayCostume.Preview(holiday);
+            Talon.Say(TalonLines.ForHoliday(holiday)[0], instantly: true);
+            await Task.Delay(400);
+            Save(root, Path.Combine(folder, $"7-holiday-{holiday.ToString().ToLowerInvariant()}.png"), withMenu: false);
+        }
+
+        Log.Info("screenshots", "Done");
+        Application.Current.Shutdown(0);
+    }
+
+    private void ResetScanPage()
+    {
+        _facts = null;
+        _verdict = null;
+        _scannedPath = null;
+        ShowScanState(busy: false);
+    }
+
+    private void ShowSampleScan()
+    {
+        _scannedPath = "sample";
+        ShowScanResult(new ScanFacts
+        {
+            FileName = "free_skins_pack.zip",
+            Size = 48_213_504,
+            Content = ContentType.Zip,
+            Sha256 = "9f2c4e7a1b0d63f5c8e2a4b6d1f0e9c7a3b5d2e8f4c6a1b9d7e3f5a2c4b6d8e0",
+            Antivirus = new AntivirusFacts(AntivirusState.Clean, "Microsoft Defender Antivirus"),
+            Origin = new OriginFacts(3, "free-skins-giveaway.example"),
+            Archive = new ArchiveFacts(3, 1, 0, new[] { "skins_preview.png.exe" }),
+        }, remember: false);
+        ScanFindings.Visibility = Visibility.Visible;
+        DetailsText.Text = "Hide Details";
+    }
+
+    private void ShowSampleDownload()
+    {
+        LinkBox.Text = "https://steamcommunlty-gift.com/claim/free-knife";
+        CheckLink(remember: false);
+        LinkFindings.Visibility = Visibility.Visible;
+        LinkDetailsText.Text = "Hide Details";
+        HashBox.Text = "9f2c4e7a1b0d63f5c8e2a4b6d1f0e9c7a3b5d2e8f4c6a1b9d7e3f5a2c4b6d8e0";
+        ShowCompare(VerdictLevel.Cleared, "Same code. \"OBS-Studio-Installer.exe\" is the real file, unchanged.");
+    }
+
+    private static List<QuarantineRow> SampleQuarantine() => new()
+    {
+        new(new QuarantineEntry("a1", "crack_v2_FINAL.exe", "", DateTime.Today.AddHours(14).AddMinutes(2), VerdictLevel.Threat, "")),
+        new(new QuarantineEntry("b2", "invoice_october.pdf.exe", "", DateTime.Today.AddDays(-2).AddHours(9), VerdictLevel.Suspect, "")),
+    };
+
+    private static List<HistoryRow> SampleHistory() => new()
+    {
+        new(new HistoryEntry(DateTime.Today.AddHours(14), "free_skins_pack.zip", VerdictLevel.Threat, "Disguised program inside: skins_preview.png.exe")),
+        new(new HistoryEntry(DateTime.Today.AddHours(13).AddMinutes(41), "steamcommunlty-gift.com", VerdictLevel.Threat, "Pretends to be Steam", IsLink: true)),
+        new(new HistoryEntry(DateTime.Today.AddDays(-1).AddHours(20), "OBS-Studio-Installer.exe", VerdictLevel.Cleared, "No threats found. The file looks safe.")),
+        new(new HistoryEntry(DateTime.Today.AddDays(-3).AddHours(18), "mod_loader.exe", VerdictLevel.Suspect, "No known maker")),
+    };
+
+    /// <summary>The page on the window background; with the gear menu drawn on top when it is open (a popup is its own window).</summary>
+    private void Save(FrameworkElement element, string path, bool withMenu)
+    {
+        UpdateLayout();
+        var size = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Background, null, size);
+            dc.DrawImage(Render(element, size.Width, size.Height), size);
+            if (withMenu && SettingsMenu.Child is FrameworkElement menu && menu.ActualWidth > 0)
+            {
+                var at = GearButton.TranslatePoint(new Point(0, GearButton.ActualHeight + SettingsMenu.VerticalOffset), element);
+                dc.DrawImage(Render(menu, menu.ActualWidth, menu.ActualHeight), new Rect(at, new Size(menu.ActualWidth, menu.ActualHeight)));
+            }
+        }
+        var bitmap = Render(visual, size.Width, size.Height);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
+
+    private static RenderTargetBitmap Render(Visual visual, double width, double height)
+    {
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width), (int)Math.Ceiling(height), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        return bitmap;
+    }
+}

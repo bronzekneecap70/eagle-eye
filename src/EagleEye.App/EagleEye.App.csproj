@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>EagleEye.App</RootNamespace>
+    <AssemblyName>EagleEye</AssemblyName>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <Product>Eagle Eye</Product>
+    <Company>Pixel Posse</Company>
+    <Description>Checks files and download links for signs of harm. Your files never leave your PC.</Description>
+    <!-- A "-test" version is a test build. -->
+    <Version>0.1.0-test</Version>
+
+    <!-- Reproducible build without local paths or debug files in the .exe. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/app</PathMap>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- One portable .exe. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EagleEye.Core\EagleEye.Core.csproj" />
+    <!-- Reads which antivirus Windows Security Center reports as on (read only). -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <Resource Include="..\..\assets\fonts\Oxanium-Bold.ttf" Link="Assets\Fonts\Oxanium-Bold.ttf" />
+    <Resource Include="..\..\assets\fonts\ChakraPetch-Medium.ttf" Link="Assets\Fonts\ChakraPetch-Medium.ttf" />
+    <Resource Include="..\..\assets\fonts\ChakraPetch-SemiBold.ttf" Link="Assets\Fonts\ChakraPetch-SemiBold.ttf" />
+    <Resource Include="..\..\assets\fonts\Silkscreen-Regular.ttf" Link="Assets\Fonts\Silkscreen-Regular.ttf" />
+    <EmbeddedResource Include="..\..\assets\fonts\*-OFL.txt" Link="Licenses\%(Filename)%(Extension)" LogicalName="licenses/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

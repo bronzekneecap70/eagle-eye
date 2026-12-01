@@ -1,0 +1,249 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using EagleEye.App.Dialogs;
+using EagleEye.App.Services;
+using EagleEye.Core;
+
+namespace EagleEye.App;
+
+/// <summary>The window frame: tabs, layout for wide and tall windows, the gear menu, Online/Offline and Agent Talon.</summary>
+public partial class MainWindow : Window
+{
+    private enum Page { Scan, Download, Quarantine, History }
+
+    private Page _page = Page.Scan;
+    private bool? _tall;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        WindowLook.Attach(this);
+        WindowLook.CenterOnPrimary(this);
+        VersionText.Text = $"Version {AppData.Version}";
+
+        Network.Changed += RefreshNetworkButton;
+        Theme.Changed += RefreshMenu;
+        HolidayCostume.Changed += RefreshMenu;
+        Quarantine.Changed += RefreshQuarantine;
+        ScanHistory.Changed += RefreshHistory;
+        RefreshNetworkButton();
+        RefreshMenu();
+        RefreshQuarantine();
+        RefreshHistory();
+
+        Loaded += async (_, _) =>
+        {
+            if (App.ScreenshotFolder is { } folder)
+            {
+                await TakeScreenshotsAsync(folder);
+                return;
+            }
+            Talon.Say(HolidayCostume.Current != Holiday.None
+                ? TalonLines.ForHoliday(HolidayCostume.Current)[0]
+                : "Agent on duty. Show me a file and I'll check it first.");
+        };
+    }
+
+    // ---------- Tabs ----------
+
+    private void Tab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded && sender != ScanTab) return;
+        var page = sender == DownloadTab ? Page.Download
+            : sender == QuarantineTab ? Page.Quarantine
+            : sender == HistoryTab ? Page.History
+            : Page.Scan;
+        ShowPage(page, speak: IsLoaded);
+    }
+
+    private void ShowPage(Page page, bool speak = true)
+    {
+        if (ScanPage is null) return;
+        if (page != _page) Log.Info("page", page.ToString());
+        _page = page;
+        ScanPage.Visibility = Vis(page == Page.Scan);
+        DownloadPage.Visibility = Vis(page == Page.Download);
+        QuarantinePage.Visibility = Vis(page == Page.Quarantine);
+        HistoryPage.Visibility = Vis(page == Page.History);
+        var tab = page switch
+        {
+            Page.Download => DownloadTab,
+            Page.Quarantine => QuarantineTab,
+            Page.History => HistoryTab,
+            _ => ScanTab,
+        };
+        if (tab.IsChecked != true) tab.IsChecked = true;
+        if (!speak) return;
+        Talon.Say(page switch
+        {
+            Page.Download => "Show me the link. I check it without clicking.",
+            Page.Quarantine => Quarantine.Entries().Count == 0 ? "The lockup is empty. Good." : "Locked files stay here. They can't run.",
+            Page.History => "My case files. They stay on this PC.",
+            _ => "Drop a file in my briefcase. I check it before you open it.",
+        });
+    }
+
+    private static Visibility Vis(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
+
+    // ---------- Layout: wide window, narrow window, tall window ----------
+
+    private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        Talon.FitTo(e.NewSize.Height);
+        var tall = e.NewSize.Height > e.NewSize.Width;
+        if (tall == _tall) return;
+        _tall = tall;
+        UseTallLayout(tall);
+    }
+
+    /// <summary>A narrow main area: Talon steps out, so the page keeps its room and he never covers a button.</summary>
+    private void Main_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var room = e.NewSize.Width >= 860;
+        AgentColumn.Width = new GridLength(room ? 300 : 0);
+        Talon.Visibility = Vis(room);
+    }
+
+    /// <summary>Tall window (vertical monitor): the sidebar becomes a bar across the top, with the tabs side by side.</summary>
+    private void UseTallLayout(bool tall)
+    {
+        SideDock.Children.Clear();
+        TopBar.Children.Clear();
+        if (tall)
+        {
+            Grid.SetColumn(BrandBlock, 0);
+            Grid.SetColumn(TabList, 1);
+            TopBar.Children.Add(BrandBlock);
+            TopBar.Children.Add(TabList);
+            TabList.Orientation = Orientation.Horizontal;
+            TabList.Margin = new Thickness(36, 4, 0, 0);
+            TabList.VerticalAlignment = VerticalAlignment.Center;
+        }
+        else
+        {
+            DockPanel.SetDock(BrandBlock, Dock.Top);
+            DockPanel.SetDock(TabList, Dock.Top);
+            DockPanel.SetDock(SideFooter, Dock.Bottom);
+            SideDock.Children.Add(BrandBlock);
+            SideDock.Children.Add(TabList);
+            SideDock.Children.Add(SideFooter);
+            TabList.Orientation = Orientation.Vertical;
+            TabList.Margin = new Thickness(-8, 30, 0, 0);
+            TabList.VerticalAlignment = VerticalAlignment.Top;
+        }
+        foreach (var tab in new[] { ScanTab, DownloadTab, QuarantineTab, HistoryTab })
+            tab.Margin = tall ? new Thickness(0, 0, 4, 4) : new Thickness(0, 0, 0, 4);
+        TopBar.Visibility = Vis(tall);
+        SideDock.Visibility = Vis(!tall);
+
+        Grid.SetRowSpan(SidebarBorder, tall ? 1 : 2);
+        Grid.SetColumnSpan(SidebarBorder, tall ? 2 : 1);
+        SidebarBorder.BorderThickness = tall ? new Thickness(0, 0, 0, 1) : new Thickness(0, 0, 1, 0);
+        Grid.SetRow(MainArea, tall ? 1 : 0);
+        Grid.SetRowSpan(MainArea, tall ? 1 : 2);
+        Grid.SetColumn(MainArea, tall ? 0 : 1);
+        Grid.SetColumnSpan(MainArea, tall ? 2 : 1);
+    }
+
+    // ---------- Online / Offline ----------
+
+    private void Network_Click(object sender, RoutedEventArgs e)
+    {
+        Network.SetEnabled(!Network.Enabled);
+        Talon.Say(Network.Enabled
+            ? "Online. I still ask before anything leaves this PC."
+            : "Offline. Nothing leaves this PC.");
+    }
+
+    private void RefreshNetworkButton()
+    {
+        var on = Network.Enabled;
+        NetworkText.Text = !on ? "Offline" : Network.Connected ? "Online" : "No connection";
+        NetworkButton.SetResourceReference(ForegroundProperty, on && Network.Connected ? "OkBrush" : "MutedBrush");
+        NetworkButton.ToolTip = on
+            ? "Online: Eagle Eye may connect, but only when you click Check Online or Send, and it asks first. Click to go Offline."
+            : "Offline: Eagle Eye makes no connections. Everything except the online fingerprint check and bug reports works offline. Click to go Online.";
+    }
+
+    // ---------- Gear menu ----------
+
+    private DateTime _menuClosedAt = DateTime.MinValue;
+
+    private void Gear_Click(object sender, RoutedEventArgs e)
+    {
+        // A click on the gear also closes the open menu (it counts as a click outside). Do not open it again then.
+        if ((DateTime.UtcNow - _menuClosedAt).TotalMilliseconds < 300) return;
+        SettingsMenu.IsOpen = !SettingsMenu.IsOpen;
+    }
+
+    private void SettingsMenu_Closed(object sender, EventArgs e) => _menuClosedAt = DateTime.UtcNow;
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        Theme.Next();
+        Talon.Say(Theme.Choice switch
+        {
+            ThemeChoice.Light => "Briefing room lights on.",
+            ThemeChoice.Dark => "Night op. Lights off.",
+            _ => "I follow your Windows setting for light or dark. I only read it.",
+        });
+    }
+
+    private void Costume_Click(object sender, RoutedEventArgs e)
+    {
+        HolidayCostume.Toggle();
+        Talon.Say(HolidayCostume.Enabled
+            ? "Holiday costumes on. Near a holiday, I dress for it."
+            : "Holiday costumes off. Black suit all year.");
+    }
+
+    private void RefreshMenu()
+    {
+        ThemeText.Text = "Theme: " + Theme.ChoiceText;
+        ThemeButton.ToolTip = "Click to switch: Same as Windows, Dark, Light. \"Same as Windows\" follows your Windows setting for apps.";
+        CostumeText.Text = "Holiday costumes: " + (HolidayCostume.Enabled ? "On" : "Off");
+        CostumeButton.ToolTip = "Near a holiday (7 days before to 1 day after), Agent Talon wears a costume. Uses only your PC clock." +
+                                (HolidayCostume.Current != Holiday.None ? $" Now: {Holidays.Name(HolidayCostume.Current)}." : "");
+    }
+
+    private void ReportBug_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        ReportDialog.Open(this, bug: true);
+    }
+
+    private void RequestFeature_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        ReportDialog.Open(this, bug: false);
+    }
+
+    private void OpenLogs_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        Directory.CreateDirectory(Log.Folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Log.Folder}\"") { UseShellExecute = true });
+    }
+
+    // ---------- Drag and drop ----------
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths) return;
+        ShowPage(Page.Scan, speak: false);
+        if (paths.Length > 1 || Directory.Exists(paths[0]))
+        {
+            Talon.Say("One file at a time, please. I don't scan folders yet.");
+            return;
+        }
+        await ScanFileAsync(paths[0]);
+    }
+}

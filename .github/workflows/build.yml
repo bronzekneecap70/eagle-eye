@@ -1,0 +1,56 @@
+name: Build
+
+# Every push: core tests, then the portable .exe as a build artifact.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Fonts
+        run: |
+          pip install fonttools
+          python assets/fetch_fonts.py
+
+      - name: Test core logic
+        run: dotnet run --project tests/EagleEye.Core.Tests -c Release
+
+      - name: Publish portable exe
+        run: dotnet publish src/EagleEye.App -c Release -o out
+
+      - name: Layout screenshots
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $p = Start-Process -FilePath out\EagleEye.exe -ArgumentList '--screenshots', "$PWD\shots" -PassThru
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); Write-Host "Timed out." }
+          Get-ChildItem shots | Format-Table Name, Length
+          Get-ChildItem "$env:LOCALAPPDATA\EagleEye\logs" -Filter *.log -ErrorAction SilentlyContinue | Copy-Item -Destination shots
+          if ((Get-ChildItem shots -Filter *.png).Count -eq 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: EagleEye
+          path: out/EagleEye.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: shots/

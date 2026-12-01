@@ -1,0 +1,8 @@
+<Project>
+  <!-- For every project: no repository link data in debug files (it would hold the owner's GitHub name). -->
+  <PropertyGroup>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+</Project>

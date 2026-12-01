@@ -75,4 +75,12 @@ public static class LinkTests
     {
         Assert.Equal(VerdictLevel.NotChecked, LinkCheck.Check("   ").Level);
     }
+
+    public static void RulesLoadFromData()
+    {
+        var rules = EagleEye.Core.Links.LinkRules.BuiltIn;
+        Assert.True(rules.Brands.ContainsKey("steam"), "brand list");
+        Assert.True(rules.Shorteners.Contains("bit.ly"), "shorteners");
+        Assert.True(rules.RiskyEndings.Contains("zip"), "risky endings");
+    }
 }

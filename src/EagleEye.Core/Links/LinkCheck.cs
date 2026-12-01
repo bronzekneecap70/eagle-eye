@@ -7,54 +7,18 @@ public sealed record LinkVerdictResult(VerdictLevel Level, string Headline, stri
 
 public static class LinkCheck
 {
+    private static readonly LinkRules Rules = LinkRules.BuiltIn;
+
     /// <summary>Official sites that fake download pages copy most (gaming, drivers, payment).</summary>
-    private static readonly Dictionary<string, string[]> Brands = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["steam"] = new[] { "steampowered.com", "steamcommunity.com", "steamstatic.com", "steam-chat.com", "steamgames.com" },
-        ["steampowered"] = new[] { "steampowered.com" },
-        ["steamcommunity"] = new[] { "steamcommunity.com" },
-        ["discord"] = new[] { "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media" },
-        ["epicgames"] = new[] { "epicgames.com", "unrealengine.com" },
-        ["roblox"] = new[] { "roblox.com", "rbxcdn.com" },
-        ["minecraft"] = new[] { "minecraft.net" },
-        ["riotgames"] = new[] { "riotgames.com", "leagueoflegends.com", "playvalorant.com" },
-        ["battle"] = new[] { "battle.net", "blizzard.com" },
-        ["blizzard"] = new[] { "blizzard.com", "battle.net" },
-        ["ubisoft"] = new[] { "ubisoft.com", "ubi.com" },
-        ["ea"] = new[] { "ea.com" },
-        ["xbox"] = new[] { "xbox.com", "microsoft.com" },
-        ["microsoft"] = new[] { "microsoft.com", "live.com", "windows.com", "office.com", "msn.com" },
-        ["nvidia"] = new[] { "nvidia.com", "geforce.com" },
-        ["geforce"] = new[] { "geforce.com", "nvidia.com" },
-        ["amd"] = new[] { "amd.com" },
-        ["intel"] = new[] { "intel.com" },
-        ["paypal"] = new[] { "paypal.com", "paypal.me" },
-        ["google"] = new[] { "google.com", "googleusercontent.com", "gstatic.com", "youtube.com" },
-        ["github"] = new[] { "github.com", "githubusercontent.com", "github.io" },
-        ["twitch"] = new[] { "twitch.tv" },
-        ["spotify"] = new[] { "spotify.com" },
-        ["obsproject"] = new[] { "obsproject.com" },
-    };
+    private static IReadOnlyDictionary<string, string[]> Brands => Rules.Brands;
 
-    private static readonly HashSet<string> Shorteners = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "ow.ly", "tiny.cc",
-        "rebrand.ly", "t.ly", "s.id", "v.gd", "buff.ly", "adf.ly", "linktr.ee", "lnkd.in",
-    };
+    private static IReadOnlySet<string> Shorteners => Rules.Shorteners;
 
-    private static readonly HashSet<string> OpenFileHosts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "mediafire.com", "mega.nz", "mega.io", "dropbox.com", "dropboxusercontent.com", "drive.google.com", "1drv.ms",
-        "wetransfer.com", "we.tl", "sendspace.com", "gofile.io", "pixeldrain.com", "anonfiles.com", "file.io", "transfer.sh",
-        "catbox.moe", "4shared.com", "zippyshare.com", "uploadhaven.com", "krakenfiles.com",
-        "cdn.discordapp.com", "media.discordapp.net",
-    };
+    /// <summary>Sites where anybody can upload a file.</summary>
+    private static IReadOnlySet<string> OpenFileHosts => Rules.OpenFileHosts;
 
     /// <summary>Endings that cost almost nothing, or that look like file types (".zip", ".mov").</summary>
-    private static readonly HashSet<string> RiskyEndings = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "zip", "mov", "top", "xyz", "tk", "ml", "ga", "cf", "gq", "click", "country", "kim", "work", "rest", "cam", "monster", "sbs", "cfd",
-    };
+    private static IReadOnlySet<string> RiskyEndings => Rules.RiskyEndings;
 
     public static LinkVerdictResult Check(string input)
     {

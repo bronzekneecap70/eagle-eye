@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data/family-apps.json" LogicalName="EagleEye.family-apps.json" />
+    <EmbeddedResource Include="Data/link-rules.json" LogicalName="EagleEye.link-rules.json" />
   </ItemGroup>
 
   <ItemGroup>

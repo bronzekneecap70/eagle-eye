@@ -25,7 +25,8 @@ The answer is one word, **CLEARED**, **SUSPECT**, **THREAT** or **NOT CHECKED**,
 "Show Details" lists every check.
 
 **Check a Download**: paste a link before you click it. Eagle Eye reads the link only (it never opens it) and
-looks for fake store names, hidden addresses, look-alike letters, short links and fake file names. You can also
+looks for fake store names, hidden addresses, look-alike letters, short links and fake file names
+(rules in `src/EagleEye.Core/Data/link-rules.json`). You can also
 compare a downloaded file with the code (SHA-256, SHA-1 or MD5) that the download page lists.
 
 **Quarantine**: moves a file into Eagle Eye's own folder under a new name, so it cannot run. Restore puts it back.

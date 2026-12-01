@@ -1,0 +1,169 @@
+{
+  "_about": "Link check rules. Brands: a word in a link -> the official sites of that brand. Update from the brands' own sites only.",
+  "brands": {
+    "steam": [
+      "steampowered.com",
+      "steamcommunity.com",
+      "steamstatic.com",
+      "steam-chat.com",
+      "steamgames.com"
+    ],
+    "steampowered": [
+      "steampowered.com"
+    ],
+    "steamcommunity": [
+      "steamcommunity.com"
+    ],
+    "discord": [
+      "discord.com",
+      "discord.gg",
+      "discordapp.com",
+      "discordapp.net",
+      "discord.media"
+    ],
+    "epicgames": [
+      "epicgames.com",
+      "unrealengine.com"
+    ],
+    "roblox": [
+      "roblox.com",
+      "rbxcdn.com"
+    ],
+    "minecraft": [
+      "minecraft.net"
+    ],
+    "riotgames": [
+      "riotgames.com",
+      "leagueoflegends.com",
+      "playvalorant.com"
+    ],
+    "battle": [
+      "battle.net",
+      "blizzard.com"
+    ],
+    "blizzard": [
+      "blizzard.com",
+      "battle.net"
+    ],
+    "ubisoft": [
+      "ubisoft.com",
+      "ubi.com"
+    ],
+    "ea": [
+      "ea.com"
+    ],
+    "xbox": [
+      "xbox.com",
+      "microsoft.com"
+    ],
+    "microsoft": [
+      "microsoft.com",
+      "live.com",
+      "windows.com",
+      "office.com",
+      "msn.com"
+    ],
+    "nvidia": [
+      "nvidia.com",
+      "geforce.com"
+    ],
+    "geforce": [
+      "geforce.com",
+      "nvidia.com"
+    ],
+    "amd": [
+      "amd.com"
+    ],
+    "intel": [
+      "intel.com"
+    ],
+    "paypal": [
+      "paypal.com",
+      "paypal.me"
+    ],
+    "google": [
+      "google.com",
+      "googleusercontent.com",
+      "gstatic.com",
+      "youtube.com"
+    ],
+    "github": [
+      "github.com",
+      "githubusercontent.com",
+      "github.io"
+    ],
+    "twitch": [
+      "twitch.tv"
+    ],
+    "spotify": [
+      "spotify.com"
+    ],
+    "obsproject": [
+      "obsproject.com"
+    ]
+  },
+  "shorteners": [
+    "bit.ly",
+    "tinyurl.com",
+    "t.co",
+    "goo.gl",
+    "is.gd",
+    "cutt.ly",
+    "rb.gy",
+    "shorturl.at",
+    "ow.ly",
+    "tiny.cc",
+    "rebrand.ly",
+    "t.ly",
+    "s.id",
+    "v.gd",
+    "buff.ly",
+    "adf.ly",
+    "linktr.ee",
+    "lnkd.in"
+  ],
+  "openFileHosts": [
+    "mediafire.com",
+    "mega.nz",
+    "mega.io",
+    "dropbox.com",
+    "dropboxusercontent.com",
+    "drive.google.com",
+    "1drv.ms",
+    "wetransfer.com",
+    "we.tl",
+    "sendspace.com",
+    "gofile.io",
+    "pixeldrain.com",
+    "anonfiles.com",
+    "file.io",
+    "transfer.sh",
+    "catbox.moe",
+    "4shared.com",
+    "zippyshare.com",
+    "uploadhaven.com",
+    "krakenfiles.com",
+    "cdn.discordapp.com",
+    "media.discordapp.net"
+  ],
+  "riskyEndings": [
+    "zip",
+    "mov",
+    "top",
+    "xyz",
+    "tk",
+    "ml",
+    "ga",
+    "cf",
+    "gq",
+    "click",
+    "country",
+    "kim",
+    "work",
+    "rest",
+    "cam",
+    "monster",
+    "sbs",
+    "cfd"
+  ]
+}

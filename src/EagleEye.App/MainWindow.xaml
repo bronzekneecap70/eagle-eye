@@ -235,6 +235,10 @@
                                                 ToolTip="Adds &quot;Scan with Eagle Eye&quot; when you right-click a file or folder. For your user only. Off by default.">
                                             <TextBlock x:Name="ShellMenuText"/>
                                         </Button>
+                                        <Button x:Name="UpdateButton" Style="{StaticResource MenuButton}" Click="CheckUpdates_Click"
+                                                ToolTip="Asks the Eagle Eye page on GitHub for a newer version. Needs Online. Nothing is installed without your yes.">
+                                            <TextBlock x:Name="UpdateText" Text="Check for Updates"/>
+                                        </Button>
                                         <Rectangle Height="1" Fill="{DynamicResource LineBrush}" Margin="6,6"/>
                                         <Button Style="{StaticResource MenuButton}" Click="ReportBug_Click" ToolTip="Tell the maker what went wrong. You see the full text before it is sent.">
                                             <TextBlock Text="Report a Bug"/>

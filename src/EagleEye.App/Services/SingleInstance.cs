@@ -19,6 +19,18 @@ public static class SingleInstance
     {
         _mutex = new Mutex(true, @"Local\" + Name, out var first);
         if (first) return true;
+        if (Environment.GetCommandLineArgs().Contains(Updater.UpdatedArgument))
+        {
+            // Just updated: the old copy is closing. Wait for it to let go.
+            try
+            {
+                if (_mutex.WaitOne(TimeSpan.FromSeconds(8))) return true;
+            }
+            catch (AbandonedMutexException)
+            {
+                return true;
+            }
+        }
         try
         {
             using var pipe = new NamedPipeClientStream(".", Name, PipeDirection.Out);
@@ -31,6 +43,15 @@ public static class SingleInstance
             Log.Warn("app", $"Could not reach the running copy: {ex.GetType().Name}");
         }
         return false;
+    }
+
+    /// <summary>Lets a new copy take over (before an update starts it).</summary>
+    public static void Release()
+    {
+        try { _mutex?.ReleaseMutex(); }
+        catch (ApplicationException) { }
+        _mutex?.Dispose();
+        _mutex = null;
     }
 
     /// <summary>Waits for paths from later starts and passes each one (or "" for "show yourself") to <paramref name="received"/>.</summary>

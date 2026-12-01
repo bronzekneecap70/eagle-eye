@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using EagleEye.App.Dialogs;
 using EagleEye.App.Services;
 using EagleEye.Core;
+using EagleEye.Core.Updates;
 
 namespace EagleEye.App;
 
@@ -26,6 +27,7 @@ public partial class MainWindow : Window
         Network.Changed += RefreshNetworkButton;
         Theme.Changed += RefreshMenu;
         HolidayCostume.Changed += RefreshMenu;
+        Updater.Changed += RefreshMenu;
         Quarantine.Changed += RefreshQuarantine;
         ScanHistory.Changed += RefreshHistory;
         RefreshNetworkButton();
@@ -41,6 +43,16 @@ public partial class MainWindow : Window
                 return;
             }
             SingleInstance.Listen(path => Dispatcher.BeginInvoke(async () => await OpenFromOutsideAsync(path)));
+            if (App.JustUpdated)
+            {
+                Updater.CleanUpAfterUpdate();
+                Talon.Say($"Upgrade complete. Version {AppData.Version} on duty.");
+                MessageDialog.Show(this, "Eagle Eye is updated", $"You now have Eagle Eye {AppData.Version}. Your quarantine, history and settings stay.");
+            }
+            else if (Network.CanUse)
+            {
+                _ = CheckUpdatesQuietlyAsync();
+            }
             if (App.StartPath is { } start)
             {
                 await ScanPathAsync(start);
@@ -211,6 +223,8 @@ public partial class MainWindow : Window
         ThemeButton.ToolTip = "Click to switch: Same as Windows, Dark, Light. \"Same as Windows\" follows your Windows setting for apps.";
         CostumeText.Text = "Holiday costumes: " + (HolidayCostume.Enabled ? "On" : "Off");
         ShellMenuText.Text = "Right-click menu: " + (ShellMenu.Enabled ? "On" : "Off");
+        UpdateText.Text = Updater.Available is { } release ? $"Update to {release.Version}" : "Check for Updates";
+        UpdateText.Foreground = (System.Windows.Media.Brush)FindResource(Updater.Available is null ? "TextBrush" : "HighlightBrush");
         CostumeButton.ToolTip = "Near a holiday (7 days before to 1 day after), Agent Talon wears a costume. Uses only your PC clock." +
                                 (HolidayCostume.Current != Holiday.None ? $" Now: {Holidays.Name(HolidayCostume.Current)}." : "");
     }
@@ -232,6 +246,82 @@ public partial class MainWindow : Window
         SettingsMenu.IsOpen = false;
         Directory.CreateDirectory(Log.Folder);
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Log.Folder}\"") { UseShellExecute = true });
+    }
+
+    // ---------- Updates ----------
+
+    private async Task CheckUpdatesQuietlyAsync()
+    {
+        try
+        {
+            if (await Updater.CheckAsync() is { } release) Talon.Say($"New orders: version {release.Version} is out. See the gear menu.");
+        }
+        catch (UpdateException ex)
+        {
+            Log.Info("update", $"Quiet check failed: {ex.InnerException?.GetType().Name ?? "no answer"}");
+        }
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsMenu.IsOpen = false;
+        if (!Network.Enabled)
+        {
+            if (!MessageDialog.Confirm(this, "Go Online to check for updates?",
+                    "Eagle Eye asks the Eagle Eye page on GitHub which version is the newest. It sends nothing about you or your files.",
+                    "Go Online and Check"))
+                return;
+            Network.SetEnabled(true);
+        }
+        ReleaseInfo? release;
+        try
+        {
+            UpdateButton.IsEnabled = false;
+            release = Updater.Available ?? await Updater.CheckAsync();
+        }
+        catch (UpdateException ex)
+        {
+            MessageDialog.Show(this, "Could not check for updates", ex.Message);
+            return;
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+        }
+        if (release is null)
+        {
+            MessageDialog.Show(this, "You have the newest version", $"Eagle Eye {AppData.Version} is the newest version.");
+            return;
+        }
+
+        var news = release.NoteLines();
+        var text = $"You have Eagle Eye {AppData.Version}. Version {release.Version} is out." +
+                   (news.Count > 0 ? "\n\nWhat is new:\n" + string.Join("\n", news.Select(n => "• " + n)) : "") +
+                   $"\n\nEagle Eye downloads it (about {Math.Max(1, release.Size / 1_000_000)} MB), checks it against the release page, and starts again.";
+        if (!MessageDialog.Confirm(this, "Update Eagle Eye?", text, "Update Now")) return;
+
+        var progress = new ProgressDialog(this, $"Downloading Eagle Eye {release.Version}...");
+        try
+        {
+            IsEnabled = false;
+            progress.Show();
+            await Updater.InstallAsync(release, new Progress<double>(p => progress.Value = p));
+            progress.Close();
+            Log.Info("update", "This copy closes");
+            Application.Current.Shutdown(0);
+        }
+        catch (UpdateException ex)
+        {
+            progress.Close();
+            IsEnabled = true;
+            Log.Warn("update", $"Update failed: {ex.InnerException?.GetType().Name ?? "check"}");
+            if (MessageDialog.Confirm(this, "Eagle Eye could not update", ex.Message, "Open Release Page"))
+                Updater.OpenReleasesPage();
+        }
+        finally
+        {
+            IsEnabled = true;
+        }
     }
 
     // ---------- Right-click menu and second starts ----------

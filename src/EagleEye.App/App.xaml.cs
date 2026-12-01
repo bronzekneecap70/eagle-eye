@@ -14,6 +14,9 @@ public partial class App : Application
     /// <summary>Set by "--scan &lt;path&gt;" (the right-click menu): the file or folder to scan at start.</summary>
     public static string? StartPath { get; private set; }
 
+    /// <summary>True when this copy was started by a self-update.</summary>
+    public static bool JustUpdated { get; private set; }
+
     /// <summary>The code of the last error, for the bug report.</summary>
     public static string? LastErrorCode { get; private set; }
 
@@ -22,6 +25,7 @@ public partial class App : Application
         var args = e.Args;
         var shots = Array.IndexOf(args, "--screenshots");
         if (shots >= 0 && shots + 1 < args.Length) ScreenshotFolder = Path.GetFullPath(args[shots + 1]);
+        JustUpdated = args.Contains(Updater.UpdatedArgument);
         var scan = Array.IndexOf(args, "--scan");
         if (scan >= 0 && scan + 1 < args.Length) StartPath = args[scan + 1];
 

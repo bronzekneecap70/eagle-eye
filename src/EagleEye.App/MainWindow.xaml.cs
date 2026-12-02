@@ -361,7 +361,10 @@ public partial class MainWindow : Window
     private async Task OpenFromOutsideAsync(string path)
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        // Windows often only flashes the taskbar for Activate() from another start; a short Topmost brings it up.
+        Topmost = true;
         Activate();
+        Topmost = false;
         if (path.Length > 0) await ScanPathAsync(path);
     }
 

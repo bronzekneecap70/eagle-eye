@@ -23,6 +23,8 @@ public partial class MessageDialog : Window
             DetailBox.Text = detail;
             DetailBox.Visibility = Visibility.Visible;
         }
+        // Esc means "no": the last button, but never Undo (Esc on an OK / Undo pop-up must not undo).
+        var cancelIndex = buttons[^1] == "Undo" ? 0 : buttons.Count - 1;
         for (var i = 0; i < buttons.Count; i++)
         {
             var index = i;
@@ -31,7 +33,7 @@ public partial class MessageDialog : Window
                 Content = new TextBlock { Text = buttons[i] },
                 Style = (Style)FindResource(i == 0 ? "PrimaryButton" : "GhostButton"),
                 IsDefault = i == 0,
-                IsCancel = i == buttons.Count - 1,
+                IsCancel = i == cancelIndex,
                 MinWidth = 90,
             };
             button.Click += (_, _) => { _choice = index; Close(); };

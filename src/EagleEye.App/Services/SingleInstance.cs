@@ -33,8 +33,9 @@ public static class SingleInstance
         }
         try
         {
+            // The first copy listens only after its window loads, so give it time (right-click on many files).
             using var pipe = new NamedPipeClientStream(".", Name, PipeDirection.Out);
-            pipe.Connect(2000);
+            pipe.Connect(15000);
             var bytes = Encoding.UTF8.GetBytes(path ?? "");
             pipe.Write(bytes);
         }
@@ -68,7 +69,7 @@ public static class SingleInstance
                     using var reader = new StreamReader(pipe, Encoding.UTF8);
                     received(reader.ReadToEnd());
                 }
-                catch (IOException ex)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     Log.Warn("app", $"Pipe error: {ex.GetType().Name}");
                     Thread.Sleep(500);

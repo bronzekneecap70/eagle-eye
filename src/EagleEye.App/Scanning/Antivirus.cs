@@ -73,7 +73,7 @@ public static class Antivirus
         if (!defenderOn || FindDefender() is not { } mpCmdRun)
             return new FolderScan(false, null, none, products.Count == 0
                 ? "Windows reports no antivirus that is turned on."
-                : $"{products[0]} checks files when you open them. To scan one file with it, open the file's Details.");
+                : $"{products[0]} checks files when you open them. Eagle Eye can ask it about one file at a time: use Choose a File.");
 
         var start = new ProcessStartInfo(mpCmdRun)
         {

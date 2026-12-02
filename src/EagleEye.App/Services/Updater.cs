@@ -108,7 +108,14 @@ public static class Updater
 
         Log.Info("update", $"Installed {release.Version}, starting it");
         SingleInstance.Release();
-        Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = true, WorkingDirectory = dir });
+        try
+        {
+            Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = true, WorkingDirectory = dir });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            throw new UpdateException("Eagle Eye is updated, but the new version did not start. Close this window and start Eagle Eye again.", ex);
+        }
     }
 
     private static async Task DownloadAsync(ReleaseInfo release, string temp, IProgress<double> progress)

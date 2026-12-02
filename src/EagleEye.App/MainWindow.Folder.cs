@@ -117,6 +117,21 @@ public partial class MainWindow
                 }
                 results.Add(new FolderFile(paths[i], Path.GetRelativePath(folder, paths[i]), f, FileVerdict.Decide(f)));
             }
+            // Defender scans the whole folder: a threat in a file Eagle Eye skipped (over the limit, system or
+            // unreadable) must still show.
+            var listed = new HashSet<string>(results.Select(r => r.Path!), StringComparer.OrdinalIgnoreCase);
+            foreach (var (threatPath, threat) in scan.Threats)
+            {
+                if (listed.Contains(threatPath)) continue;
+                long size = 0;
+                try { size = new FileInfo(threatPath).Length; } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { }
+                var f = new ScanFacts
+                {
+                    FileName = Path.GetFileName(threatPath), Size = size, Content = ContentType.Unknown, Sha256 = "",
+                    Antivirus = new AntivirusFacts(AntivirusState.Detected, scan.Engine, threat),
+                };
+                results.Insert(0, new FolderFile(threatPath, Path.GetRelativePath(folder, threatPath), f, FileVerdict.Decide(f)));
+            }
 
             _facts = null;
             _verdict = null;
@@ -138,14 +153,23 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
             Log.Info("folder", "Cancelled");
+            if (_scanCancel != cancel) return; // A newer scan took over; leave its screen alone.
             ShowScanState(busy: false);
             Talon.Say("Stand down. Scan cancelled.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warn("folder", $"Could not read the folder: {ex.GetType().Name}");
+            if (_scanCancel != cancel) return;
             ShowScanState(busy: false);
             MessageDialog.Show(this, "Eagle Eye can't read this folder", "Windows does not allow access to this folder.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("folder", ex);
+            if (_scanCancel != cancel) return;
+            ShowScanState(busy: false);
+            MessageDialog.Show(this, "The scan stopped", "Something went wrong during the folder scan. Try again.");
         }
         finally
         {

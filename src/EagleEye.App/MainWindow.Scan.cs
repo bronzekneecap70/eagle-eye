@@ -52,15 +52,24 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
             Log.Info("scan", "Cancelled");
+            if (_scanCancel != cancel) return; // A newer scan took over; leave its screen alone.
             ShowScanState(busy: false);
             Talon.Say("Stand down. Scan cancelled.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warn("scan", $"Could not read the file: {ex.GetType().Name}");
+            if (_scanCancel != cancel) return;
             ShowScanState(busy: false);
             MessageDialog.Show(this, "Eagle Eye can't read this file",
                 "The file is open in another program, or Windows does not allow access to it. Close the other program and try again.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("scan", ex);
+            if (_scanCancel != cancel) return;
+            ShowScanState(busy: false);
+            MessageDialog.Show(this, "The scan stopped", "Something went wrong during the scan. Try again.");
         }
         finally
         {

@@ -30,7 +30,7 @@ public static class Log
 
     public static void Warn(string area, string message) => Write("WARN ", area, message);
 
-    public static void Error(string area, Exception ex) => Write("ERROR", area, ex.ToString());
+    public static void Error(string area, Exception ex) => Write("ERROR", area, $"{ex.GetType().FullName}{Environment.NewLine}{ex.StackTrace}"); // No message: it can hold a path.
 
     public static string Clean(string text)
     {

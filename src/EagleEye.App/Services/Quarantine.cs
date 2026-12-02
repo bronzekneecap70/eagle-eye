@@ -27,6 +27,12 @@ public static class Quarantine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             Log.Warn("quarantine", $"Index not readable: {ex.GetType().Name}");
+            if (ex is JsonException)
+            {
+                // Keep the damaged list before the next save writes a new one, so no locked file is lost for good.
+                try { File.Copy(IndexFile, IndexFile + $".damaged-{DateTime.Now:yyyyMMdd-HHmmss}.bak", overwrite: false); }
+                catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException) { }
+            }
             return Array.Empty<QuarantineEntry>();
         }
     }
@@ -82,6 +88,8 @@ public static class Quarantine
     private static void Save(IEnumerable<QuarantineEntry> entries)
     {
         Directory.CreateDirectory(Folder);
-        File.WriteAllText(IndexFile, JsonSerializer.Serialize(entries.ToList(), new JsonSerializerOptions { WriteIndented = true }));
+        var temp = IndexFile + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(entries.ToList(), new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(temp, IndexFile, overwrite: true);
     }
 }

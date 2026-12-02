@@ -56,6 +56,83 @@ public static class Antivirus
         return await Task.Run(() => ScanWithAmsi(path, products[0]), cancel);
     }
 
+    /// <summary>The result of one antivirus scan over a whole folder.</summary>
+    /// <param name="Threats">Full path of each flagged file and the threat name.</param>
+    public sealed record FolderScan(bool Ran, string? Engine, IReadOnlyDictionary<string, string> Threats, string? Reason);
+
+    /// <summary>
+    /// One Defender scan for the whole folder (much faster than one scan per file). When Defender is not the
+    /// active antivirus, the result says so and the folder files are marked "not scanned" with the reason.
+    /// </summary>
+    public static async Task<FolderScan> ScanFolderAsync(string folder, CancellationToken cancel)
+    {
+        var none = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var products = await Task.Run(ActiveProducts, cancel);
+        var defenderOn = products.Count == 0 || products.Any(p => p.Contains("Defender", StringComparison.OrdinalIgnoreCase)
+                                                               || p.Contains("Windows Security", StringComparison.OrdinalIgnoreCase));
+        if (!defenderOn || FindDefender() is not { } mpCmdRun)
+            return new FolderScan(false, null, none, products.Count == 0
+                ? "Windows reports no antivirus that is turned on."
+                : $"{products[0]} checks files when you open them. To scan one file with it, open the file's Details.");
+
+        var start = new ProcessStartInfo(mpCmdRun)
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+        };
+        foreach (var arg in new[] { "-Scan", "-ScanType", "3", "-File", folder, "-DisableRemediation" }) start.ArgumentList.Add(arg);
+        try
+        {
+            using var process = Process.Start(start);
+            if (process is null) return new FolderScan(false, null, none, "The antivirus scan did not start.");
+            var output = process.StandardOutput.ReadToEndAsync(cancel);
+            _ = process.StandardError.ReadToEndAsync(cancel);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            timeout.CancelAfter(TimeSpan.FromMinutes(15));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { process.Kill(); } catch (InvalidOperationException) { }
+                if (cancel.IsCancellationRequested) throw;
+                return new FolderScan(false, null, none, "The antivirus scan took too long and was stopped.");
+            }
+            var text = await output;
+            Log.Info("antivirus", $"Defender folder scan exit code {process.ExitCode}");
+            return process.ExitCode is 0 or 2
+                ? new FolderScan(true, DefenderName, ThreatFiles(text), null)
+                : new FolderScan(false, null, none, "The antivirus scan did not finish.");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            Log.Warn("antivirus", $"Defender did not start: {ex.GetType().Name}");
+            return new FolderScan(false, null, none, "The antivirus scan did not start.");
+        }
+    }
+
+    /// <summary>Reads "Threat : name" and the "file : path" lines under it from the Defender output.</summary>
+    internal static Dictionary<string, string> ThreatFiles(string output)
+    {
+        var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string? threat = null;
+        foreach (var raw in output.Split('\n'))
+        {
+            var line = raw.Trim();
+            var colon = line.IndexOf(':');
+            if (colon <= 0) continue;
+            var key = line[..colon].Trim();
+            var value = line[(colon + 1)..].Trim();
+            if (key.Equals("Threat", StringComparison.OrdinalIgnoreCase)) threat = value;
+            else if (threat is not null && key.Equals("file", StringComparison.OrdinalIgnoreCase))
+            {
+                var arrow = value.IndexOf("->", StringComparison.Ordinal); // a file inside an archive: "zip->inner.exe"
+                found[arrow > 0 ? value[..arrow] : value] = threat;
+            }
+        }
+        return found;
+    }
+
     /// <summary>The newest MpCmdRun.exe of Microsoft Defender, or null.</summary>
     private static string? FindDefender()
     {

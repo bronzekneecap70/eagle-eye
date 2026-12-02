@@ -56,31 +56,66 @@ public partial class MainWindow
         BusyName.Text = name;
         BusyStep.Text = "Finding the files...";
         BusyBar.IsIndeterminate = true;
-        Talon.Say("Sweeping the whole folder. Stand by.");
+        Talon.Say("Airborne. Sweeping the folder from above.");
+        Talon.Flying = true;
         Log.Info("folder", "Start");
 
         try
         {
             var (paths, atLimit) = await Task.Run(() => (FilesIn(folder, out var limit), limit), cancel.Token);
-            var results = new List<FolderFile>();
+            BusyStep.Text = "Your antivirus is scanning the folder, and I check each file...";
+
+            // One antivirus scan for the whole folder runs while Eagle Eye checks the files (4 at a time).
+            var antivirusTask = Antivirus.ScanFolderAsync(folder, cancel.Token);
+            var pending = AntivirusFacts.NotRun("pending");
+            var facts = new ScanFacts?[paths.Count];
             var unreadable = 0;
+            var done = 0;
             BusyBar.IsIndeterminate = false;
             BusyBar.Maximum = Math.Max(1, paths.Count);
             var quiet = new Progress<FileScanner.Step>();
+            using (var gate = new SemaphoreSlim(4))
+            {
+                var work = paths.Select(async (path, index) =>
+                {
+                    await gate.WaitAsync(cancel.Token);
+                    try
+                    {
+                        facts[index] = await FileScanner.ScanAsync(path, quiet, cancel.Token, pending);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        Interlocked.Increment(ref unreadable);
+                    }
+                    finally
+                    {
+                        gate.Release();
+                        var n = Interlocked.Increment(ref done);
+                        _ = Dispatcher.BeginInvoke(() =>
+                        {
+                            BusyBar.Value = n;
+                            BusyStep.Text = $"Checked {n} of {paths.Count} files. Your antivirus is scanning the folder...";
+                        });
+                    }
+                }).ToList();
+                await Task.WhenAll(work);
+            }
+            BusyBar.IsIndeterminate = true;
+            BusyStep.Text = "Waiting for your antivirus to finish the folder...";
+            var scan = await antivirusTask;
+
+            var results = new List<FolderFile>();
             for (var i = 0; i < paths.Count; i++)
             {
-                var path = paths[i];
-                BusyStep.Text = $"File {i + 1} of {paths.Count}: {Path.GetFileName(path)}";
-                BusyBar.Value = i;
-                try
+                if (facts[i] is not { } f) continue;
+                if (f.Antivirus == pending)
                 {
-                    var facts = await FileScanner.ScanAsync(path, quiet, cancel.Token);
-                    results.Add(new FolderFile(path, Path.GetRelativePath(folder, path), facts, FileVerdict.Decide(facts)));
+                    var av = !scan.Ran ? AntivirusFacts.NotRun(scan.Reason ?? "The antivirus scan did not run.")
+                        : scan.Threats.TryGetValue(paths[i], out var threat) ? new AntivirusFacts(AntivirusState.Detected, scan.Engine, threat)
+                        : new AntivirusFacts(AntivirusState.Clean, scan.Engine);
+                    f = f with { Antivirus = av };
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    unreadable++;
-                }
+                results.Add(new FolderFile(paths[i], Path.GetRelativePath(folder, paths[i]), f, FileVerdict.Decide(f)));
             }
 
             _facts = null;
@@ -114,6 +149,7 @@ public partial class MainWindow
         }
         finally
         {
+            Talon.Flying = false;
             BusyBar.IsIndeterminate = true;
             if (_scanCancel == cancel) _scanCancel = null;
         }
@@ -133,7 +169,7 @@ public partial class MainWindow
         FolderList.ItemsSource = shown
             .OrderBy(f => f.Verdict.Level switch { VerdictLevel.Threat => 0, VerdictLevel.Suspect => 1, VerdictLevel.NotChecked => 2, _ => 3 })
             .ThenBy(f => f.Shown, StringComparer.OrdinalIgnoreCase)
-            .Select(f => new FolderRow(f.Shown, f.Verdict.Level, f.Verdict.Headline, f.Path is not null && f.Verdict.Level is VerdictLevel.Threat or VerdictLevel.Suspect, f))
+            .Select(f => new FolderRow(f.Shown, f.Verdict.Level, f.Verdict.Headline, f.Path is not null, f))
             .ToList();
         var canMove = problems.Count(f => f.Path is not null);
         FolderQuarantineAllButton.Visibility = Vis(canMove > 1);

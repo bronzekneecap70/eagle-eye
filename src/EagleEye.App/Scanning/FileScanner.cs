@@ -10,8 +10,13 @@ public static class FileScanner
 {
     public enum Step { Reading, Antivirus, Done }
 
-    public static async Task<ScanFacts> ScanAsync(string path, IProgress<Step> progress, CancellationToken cancel)
+    /// <summary>In a folder scan, files bigger than this get no fingerprint (it would take minutes); every other check still runs.</summary>
+    public const long FolderHashLimit = 300L * 1024 * 1024;
+
+    /// <param name="antivirus">Null: scan this file with the antivirus. Otherwise the answer is already known (folder scan).</param>
+    public static async Task<ScanFacts> ScanAsync(string path, IProgress<Step> progress, CancellationToken cancel, AntivirusFacts? antivirus = null)
     {
+        var quick = antivirus is not null;
         var name = Path.GetFileName(path);
         var size = new System.IO.FileInfo(path).Length;
         Log.Info("scan", $"Start: {Path.GetExtension(path).ToLowerInvariant()} file, {size / 1024} KB");
@@ -21,7 +26,7 @@ public static class FileScanner
         (string Sha256, string Sha1, string Md5) hashes;
         try
         {
-            (content, hashes) = await Task.Run(() => ReadAndHash(path, cancel), cancel);
+            (content, hashes) = await Task.Run(() => ReadAndHash(path, quick && size > FolderHashLimit, cancel), cancel);
         }
         catch (IOException ex) when (FileAccess.IsVirusBlock(ex))
         {
@@ -43,7 +48,7 @@ public static class FileScanner
         var archive = content == ContentType.Zip ? await Task.Run(() => ArchiveReader.ReadZip(path), cancel) : null;
 
         progress.Report(Step.Antivirus);
-        var antivirus = await Antivirus.ScanAsync(path, size, cancel);
+        antivirus ??= await Antivirus.ScanAsync(path, size, cancel);
 
         progress.Report(Step.Done);
         return new ScanFacts
@@ -62,7 +67,7 @@ public static class FileScanner
     }
 
     /// <summary>Reads the file once: the first bytes tell the real type, and every byte goes into the fingerprints.</summary>
-    private static (ContentType, (string, string, string)) ReadAndHash(string path, CancellationToken cancel)
+    private static (ContentType, (string, string, string)) ReadAndHash(string path, bool headOnly, CancellationToken cancel)
     {
         using var stream = new FileStream(path, FileMode.Open, System.IO.FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
             1 << 16, FileOptions.SequentialScan);
@@ -83,12 +88,17 @@ public static class FileScanner
                 Array.Copy(buffer, 0, head, headLength, take);
                 headLength += take;
             }
+            if (headOnly)
+            {
+                if (headLength >= head.Length) break;
+                continue;
+            }
             sha256.AppendData(buffer, 0, read);
             sha1.AppendData(buffer, 0, read);
             md5.AppendData(buffer, 0, read);
         }
         var content = FileSniffer.Detect(head.AsSpan(0, headLength));
-        return (content, (Hex(sha256), Hex(sha1), Hex(md5)));
+        return headOnly ? (content, ("", "", "")) : (content, (Hex(sha256), Hex(sha1), Hex(md5)));
     }
 
     private static string Hex(IncrementalHash hash) => Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();

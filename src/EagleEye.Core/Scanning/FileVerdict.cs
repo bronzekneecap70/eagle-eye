@@ -34,9 +34,12 @@ public static class FileVerdict
         };
         if (facts.Archive is { } archive) findings.Add(ArchiveLine(archive, facts.Origin));
         if (OnlineLine(facts.Online) is { } online) findings.Add(online);
-        findings.Add(new Finding(Check.Fingerprint, FindingLevel.Info, facts.Sha256,
-            "SHA-256: the file's fingerprint. Two files with the same fingerprint are the same file. " +
-            "Use it to compare with the code on the maker's website."));
+        findings.Add(facts.Sha256.Length > 0
+            ? new Finding(Check.Fingerprint, FindingLevel.Info, facts.Sha256,
+                "SHA-256: the file's fingerprint. Two files with the same fingerprint are the same file. " +
+                "Use it to compare with the code on the maker's website.")
+            : new Finding(Check.Fingerprint, FindingLevel.Info, "Not taken (very big file)",
+                "In a folder scan, Eagle Eye skips the fingerprint of files over 300 MB to save time. Scan the file alone to get it."));
 
         if (facts.Online.State == OnlineState.KnownSafe)
             findings = findings.Select(f => f.Check == Check.Signature && f.Level == FindingLevel.Warning ? f with { Level = FindingLevel.Info } : f).ToList();

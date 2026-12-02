@@ -21,6 +21,8 @@ public partial class TalonCorner : UserControl
     private readonly DispatcherTimer _pop = new() { Interval = TimeSpan.FromMilliseconds(45) };
     private readonly DispatcherTimer _type = new() { Interval = TimeSpan.FromMilliseconds(24) };
     private readonly DispatcherTimer _idle = new();
+    private readonly DispatcherTimer _fly = new() { Interval = TimeSpan.FromMilliseconds(110) };
+    private double _flyTime;
     private readonly Random _random = new();
     private string _text = "";
     private int _shown;
@@ -34,13 +36,50 @@ public partial class TalonCorner : UserControl
         _pop.Tick += OnPopTick;
         _type.Tick += OnTypeTick;
         _idle.Tick += (_, _) => SayIdle();
+        _fly.Tick += OnFlyTick;
         Loaded += (_, _) =>
         {
             if (Animate) _bounce.Start();
             RestartIdle();
             PlaceTail();
         };
-        Unloaded += (_, _) => { _bounce.Stop(); _pop.Stop(); _type.Stop(); _idle.Stop(); };
+        Unloaded += (_, _) => { _bounce.Stop(); _pop.Stop(); _type.Stop(); _idle.Stop(); _fly.Stop(); };
+    }
+
+    /// <summary>
+    /// While a scan runs, I take off and patrol like a spy plane: I lift up, glide left and back, and bank into
+    /// each turn, in whole pixel steps. Off again when the scan ends.
+    /// </summary>
+    public bool Flying
+    {
+        get => _fly.IsEnabled;
+        set
+        {
+            if (value == _fly.IsEnabled || !Animate) return;
+            if (value)
+            {
+                _bounce.Stop();
+                _flyTime = 0;
+                _fly.Start();
+            }
+            else
+            {
+                _fly.Stop();
+                Bank.Angle = 0;
+                Bob.X = 0;
+                Bob.Y = 0;
+                _bounce.Start();
+            }
+        }
+    }
+
+    private void OnFlyTick(object? sender, EventArgs e)
+    {
+        _flyTime += 0.11;
+        var s = Sprite.Scale;
+        Bob.X = -Math.Round((1 - Math.Cos(_flyTime * 0.9)) * 6) * s;          // glide left and back, inside my column
+        Bob.Y = -Math.Round(3 + Math.Sin(_flyTime * 2.2)) * s;                // up in the air, with a light bob
+        Bank.Angle = Math.Round(-Math.Sin(_flyTime * 0.9) * 3) * 3;           // bank into the turns, in 3-degree steps
     }
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;

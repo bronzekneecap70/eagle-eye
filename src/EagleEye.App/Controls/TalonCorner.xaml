@@ -41,9 +41,12 @@
             </Canvas>
         </Grid>
 
-        <c:TalonSprite x:Name="Sprite" HorizontalAlignment="Right" Margin="0,6,8,0">
+        <c:TalonSprite x:Name="Sprite" HorizontalAlignment="Right" Margin="0,6,8,0" RenderTransformOrigin="0.5,0.5">
             <c:TalonSprite.RenderTransform>
-                <TranslateTransform x:Name="Bob" Y="0"/>
+                <TransformGroup>
+                    <RotateTransform x:Name="Bank" Angle="0"/>
+                    <TranslateTransform x:Name="Bob" Y="0"/>
+                </TransformGroup>
             </c:TalonSprite.RenderTransform>
         </c:TalonSprite>
     </StackPanel>

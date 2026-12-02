@@ -35,6 +35,7 @@ public partial class MainWindow
         BusyName.Text = Path.GetFileName(path);
         BusyStep.Text = "Reading the file...";
         Talon.Say("Hold still. Checking it now.");
+        Talon.Flying = true;
 
         var progress = new Progress<FileScanner.Step>(step => BusyStep.Text = step switch
         {
@@ -63,6 +64,7 @@ public partial class MainWindow
         }
         finally
         {
+            Talon.Flying = false;
             if (_scanCancel == cancel) _scanCancel = null;
         }
     }
@@ -88,10 +90,10 @@ public partial class MainWindow
         ScanName.Text = facts.FileName;
         ScanHeadline.Text = _verdict.Headline;
         ScanFindings.ItemsSource = _verdict.Findings
-            .Select(f => new FindingRow(FindingRow.FileLabel(f.Check), f.Result, f.Help, f.Level, f.Check == Check.Fingerprint))
+            .Select(f => new FindingRow(FindingRow.FileLabel(f.Check), f.Result, f.Help, f.Level, f.Check == Check.Fingerprint && facts.Sha256.Length > 0))
             .ToList();
         var risky = _verdict.Level is VerdictLevel.Threat or VerdictLevel.Suspect;
-        QuarantineButton.Visibility = Vis(risky && _scannedPath is not null);
+        QuarantineButton.Visibility = Vis(_scannedPath is not null);
         QuarantineButton.Style = (Style)FindResource(_verdict.Level == VerdictLevel.Threat ? "PrimaryButton" : "GhostButton");
         OnlineButton.Visibility = Vis(facts.Online.State == OnlineState.NotAsked && facts.Sha256.Length > 0);
         BackToFolderButton.Visibility = Vis(_folderFiles is not null);

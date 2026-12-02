@@ -26,6 +26,21 @@ public static class TalonLines
         "Your files stay here. I only share fingerprints, and only when you say so.",
     };
 
+    // ---------- Watches (Downloads Watch, USB Drive Check, Copied Link Check) ----------
+
+    public const string WatchPage = "I watch the doors while you work.";
+    public const string DownloadsOn = "Downloads Watch on. New files meet me first.";
+    public const string UsbOn = "USB Drive Check on. I'll ask before I sweep a drive.";
+    public const string LinksOn = "Copied Link Check on. I read the address, nothing else.";
+    public const string WatchOff = "Watch off. Stand down.";
+    public const string UsbArrived = "New drive on the scene. Want me to sweep it?";
+    public const string InTray = "Still on watch. Find me down by the clock.";
+
+    public static readonly IReadOnlyList<string> Watch = new[]
+    {
+        WatchPage, DownloadsOn, UsbOn, LinksOn, WatchOff, UsbArrived, InTray,
+    };
+
     public static string ForVerdict(VerdictLevel level) => level switch
     {
         VerdictLevel.Cleared => "File cleared. You may proceed.",

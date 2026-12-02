@@ -3,8 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using EagleEye.App.Dialogs;
 using EagleEye.App.Services;
 using EagleEye.Core;
+using EagleEye.Core.Links;
 using EagleEye.Core.Scanning;
 
 namespace EagleEye.App;
@@ -27,6 +29,9 @@ public partial class MainWindow
     {
         Directory.CreateDirectory(folder);
         Network.SetEnabled(false, save: false);
+        // Sample state for the Watch tab (not saved in screenshot mode).
+        WatchSettings.SetDownloads(true);
+        WatchSettings.SetLinks(true);
         Log.Info("screenshots", "Start");
 
         // Windows does not let a window grow past the build machine's screen, so the page moves into a Canvas
@@ -43,6 +48,7 @@ public partial class MainWindow
             ("2-scan-result", () => { ShowPage(Page.Scan, speak: false); ShowSampleScan(); }),
             ("2b-folder-result", () => { ShowPage(Page.Scan, speak: false); ShowSampleFolder(); }),
             ("3-download", () => { ShowPage(Page.Download, speak: false); ShowSampleDownload(); }),
+            ("3b-watch", () => { RefreshWatch(); ShowPage(Page.Watch); }),
             ("4-quarantine", () => { ShowQuarantine(SampleQuarantine()); ShowPage(Page.Quarantine); }),
             ("5-history", () => { ShowPage(Page.History); ShowHistory(SampleHistory()); }),
         };
@@ -60,6 +66,7 @@ public partial class MainWindow
                     await Task.Delay(2200); // layout, bubble pop-in and typing
                     Save(root, Path.Combine(folder, $"{sizeName}-{theme.ToString().ToLowerInvariant()}-{page}.png"), withMenu: false);
                 }
+                if (sizeName == "1-window") await SavePopupsAsync(Path.Combine(folder, $"8-popups-{theme.ToString().ToLowerInvariant()}.png"));
                 ResetScanPage();
                 ShowPage(Page.Scan, speak: false);
                 SettingsMenu.IsOpen = true;
@@ -85,6 +92,49 @@ public partial class MainWindow
 
         Log.Info("screenshots", "Done");
         Application.Current.Shutdown(0);
+    }
+
+    /// <summary>The four kinds of watch pop-ups, shown in the screen corner, saved one under the other.</summary>
+    private async Task SavePopupsAsync(string path)
+    {
+        var threat = new ScanFacts
+        {
+            FileName = "invoice_october.pdf.exe", Size = 2_400_000, Content = ContentType.Program, Sha256 = new string('0', 64),
+            Antivirus = new AntivirusFacts(AntivirusState.Clean, "Microsoft Defender Antivirus"),
+            Signature = new SignatureFacts(SignatureState.Unsigned), Origin = new OriginFacts(3, "mail-attachments.example"),
+        };
+        var threatVerdict = FileVerdict.Decide(threat, FamilyApps.None);
+        var popups = new List<WatchPopup>
+        {
+            new("DOWNLOADS WATCH", threatVerdict.Level, false, threat.FileName, threatVerdict.Headline,
+                new[] { new PopupButton("Show Details", () => { }, Primary: true) }),
+            ShowLinkPopup("https://store.steampowered.com/app/730", LinkCheck.Check("https://store.steampowered.com/app/730"), show: false),
+            ShowLinkPopup("https://steamcommunlty-gift.com/claim/free-knife", LinkCheck.Check("https://steamcommunlty-gift.com/claim/free-knife"), show: false),
+            new("USB DRIVE CHECK", null, false, "USB DRIVE (E:)", "A drive was connected. Do you want Eagle Eye to scan it?",
+                new[] { new PopupButton("Scan Drive", () => { }, Primary: true), new PopupButton("Not Now", () => { }) }),
+        };
+        foreach (var popup in popups) popup.ShowInCorner();
+        await Task.Delay(900);
+        const double gap = 16;
+        var width = popups.Max(p => p.PopupContent.ActualWidth) + 2 * gap;
+        var height = popups.Sum(p => p.PopupContent.ActualHeight + gap) + gap;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Background, null, new Rect(0, 0, width, height));
+            var y = gap;
+            foreach (var popup in popups)
+            {
+                var c = popup.PopupContent;
+                dc.DrawImage(Render(c, c.ActualWidth, c.ActualHeight), new Rect(gap, y, c.ActualWidth, c.ActualHeight));
+                y += c.ActualHeight + gap;
+            }
+        }
+        var bitmap = Render(visual, width, height);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var file = File.Create(path)) encoder.Save(file);
+        foreach (var popup in popups) popup.Close();
     }
 
     private void ResetScanPage()

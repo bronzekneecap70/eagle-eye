@@ -17,6 +17,9 @@ public partial class App : Application
     /// <summary>True when this copy was started by a self-update.</summary>
     public static bool JustUpdated { get; private set; }
 
+    /// <summary>Set by "--background" (Start with Windows): start in the notification area when a watch is on.</summary>
+    public static bool StartHidden { get; private set; }
+
     /// <summary>The code of the last error, for the bug report.</summary>
     public static string? LastErrorCode { get; private set; }
 
@@ -26,6 +29,7 @@ public partial class App : Application
         var shots = Array.IndexOf(args, "--screenshots");
         if (shots >= 0 && shots + 1 < args.Length) ScreenshotFolder = Path.GetFullPath(args[shots + 1]);
         JustUpdated = args.Contains(Updater.UpdatedArgument);
+        StartHidden = args.Contains(StartWithWindows.Argument);
         var scan = Array.IndexOf(args, "--scan");
         if (scan >= 0 && scan + 1 < args.Length) StartPath = args[scan + 1];
 
@@ -41,9 +45,18 @@ public partial class App : Application
         Log.Info("app", $"Start, version {AppData.Version}, {AppData.WindowsVersion}{(ScreenshotFolder is null ? "" : ", screenshot mode")}");
         Exit += (_, x) => Log.Info("app", $"Close, code {x.ApplicationExitCode}");
         Theme.Start();
-        if (ScreenshotFolder is null) ShellMenu.FollowMovedProgram();
+        if (ScreenshotFolder is null)
+        {
+            ShellMenu.FollowMovedProgram();
+            StartWithWindows.FollowMovedProgram();
+        }
         HolidayCostume.Start(args);
         base.OnStartup(e);
+
+        var window = new MainWindow();
+        MainWindow = window;
+        if (StartHidden && ScreenshotFolder is null && WatchSettings.AnyOn) window.StartInTray();
+        else window.Show();
     }
 
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -51,7 +64,7 @@ public partial class App : Application
         var root = e.Exception;
         while (root.InnerException is not null) root = root.InnerException;
         var window = Current?.MainWindow;
-        var fatal = window is null || !window.IsLoaded;
+        var fatal = window is null || (!window.IsLoaded && window.IsVisible); // Hidden in the notification area: not fatal.
         LastErrorCode = $"{root.GetType().Name}@{root.TargetSite?.Name ?? "?"}";
         Log.Error("app", e.Exception);
         e.Handled = true;

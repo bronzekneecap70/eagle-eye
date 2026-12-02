@@ -264,6 +264,10 @@
                                          ToolTip="Check a download link before you click it, or compare a file with the code on the website.">
                                 <TextBlock Text="Check a Download" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                             </RadioButton>
+                            <RadioButton x:Name="WatchTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"
+                                         ToolTip="Let Eagle Eye check new downloads, USB drives and copied links for you.">
+                                <TextBlock Text="Watch" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                            </RadioButton>
                             <RadioButton x:Name="QuarantineTab" Style="{StaticResource TabButton}" GroupName="Tabs" Checked="Tab_Checked"
                                          ToolTip="Files you moved away so they cannot run.">
                                 <TextBlock x:Name="QuarantineTabText" Text="Quarantine" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
@@ -474,6 +478,114 @@
                                 <c:VerdictTag x:Name="CompareTag" Margin="0,2,12,4"/>
                                 <TextBlock x:Name="CompareText" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,4"/>
                             </WrapPanel>
+                        </Border>
+                    </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- ===== Watch ===== -->
+                <ScrollViewer x:Name="WatchPage" VerticalScrollBarVisibility="Auto" Padding="36,28,20,24" Visibility="Collapsed">
+                    <Grid>
+                        <!-- Content fills the width up to 860 px and stays on the left. -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="860"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Watch" Style="{StaticResource PageTitle}"/>
+                            <ContentControl Style="{StaticResource InfoMark}" Margin="12,6,0,0"
+                                            ToolTip="The watches work while Eagle Eye runs. With a watch on, closing the window keeps Eagle Eye in the notification area, next to the clock. Right-click its icon there to exit. Everything is checked on this PC: nothing is sent."/>
+                        </StackPanel>
+                        <Rectangle Width="44" Height="3" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Margin="0,8,0,10"/>
+                        <TextBlock Text="Eagle Eye checks new things for you and shows a small pop-up." FontSize="14" Foreground="{DynamicResource MutedBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <WrapPanel Margin="0,0,0,8">
+                            <Button x:Name="AllWatchesButton" Style="{StaticResource GhostButton}" Click="AllWatches_Click"
+                                    ToolTip="Turns Downloads Watch, USB Drive Check and Copied Link Check on (or off) together.">
+                                <TextBlock x:Name="AllWatchesText" Text="Turn All On"/>
+                            </Button>
+                        </WrapPanel>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Downloads Watch" FontSize="17" FontFamily="{StaticResource UiBoldFont}" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock x:Name="DownloadsWatchState" FontSize="12" FontFamily="{StaticResource TitleFont}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Cursor="Help" ToolTip="ON: Eagle Eye does this while it runs. OFF: it does not."/>
+                                        <ContentControl Style="{StaticResource InfoMark}" ToolTip="When a download finishes, Eagle Eye scans it the same way as Scan a File (your antivirus plus Eagle Eye's own checks). A pop-up shows the verdict. Files still downloading are skipped until they finish."/>
+                                    </StackPanel>
+                                    <TextBlock Text="Checks each new file in your Downloads folder." FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="DownloadsWatchButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinWidth="110"
+                                        Click="DownloadsWatch_Click">
+                                    <TextBlock x:Name="DownloadsWatchButtonText" Text="Turn On"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="USB Drive Check" FontSize="17" FontFamily="{StaticResource UiBoldFont}" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock x:Name="UsbCheckState" FontSize="12" FontFamily="{StaticResource TitleFont}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Cursor="Help" ToolTip="ON: Eagle Eye does this while it runs. OFF: it does not."/>
+                                        <ContentControl Style="{StaticResource InfoMark}" ToolTip="When a drive is connected, a pop-up asks if Eagle Eye may scan it. Nothing is scanned until you click Scan Drive. Big drives: the first 500 files."/>
+                                    </StackPanel>
+                                    <TextBlock Text="Asks to scan a USB drive when you connect it." FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="UsbCheckButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinWidth="110"
+                                        Click="UsbCheck_Click">
+                                    <TextBlock x:Name="UsbCheckButtonText" Text="Turn On"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Copied Link Check" FontSize="17" FontFamily="{StaticResource UiBoldFont}" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock x:Name="LinkWatchState" FontSize="12" FontFamily="{StaticResource TitleFont}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Cursor="Help" ToolTip="ON: Eagle Eye does this while it runs. OFF: it does not."/>
+                                        <ContentControl Style="{StaticResource InfoMark}" ToolTip="When you copy a web link, Eagle Eye checks the address on this PC (the link is never opened or sent). A small pop-up says all clear, or shows a blinking alert light if the link looks dangerous. Normal text you copy is ignored."/>
+                                    </StackPanel>
+                                    <TextBlock Text="Checks a web link when you copy it." FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="LinkWatchButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinWidth="110"
+                                        Click="LinkWatch_Click">
+                                    <TextBlock x:Name="LinkWatchButtonText" Text="Turn On"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Start with Windows" FontSize="17" FontFamily="{StaticResource UiBoldFont}" Foreground="{DynamicResource TextBrush}"/>
+                                        <TextBlock x:Name="StartupWatchState" FontSize="12" FontFamily="{StaticResource TitleFont}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Cursor="Help" ToolTip="ON: Eagle Eye does this while it runs. OFF: it does not."/>
+                                        <ContentControl Style="{StaticResource InfoMark}" ToolTip="So the watches keep working after a restart. Eagle Eye adds one entry for your user only (no admin rights). Turn it off here at any time; that removes it."/>
+                                    </StackPanel>
+                                    <TextBlock Text="Starts Eagle Eye next to the clock when you sign in." FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="StartupWatchButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinWidth="110"
+                                        Click="StartupWatch_Click">
+                                    <TextBlock x:Name="StartupWatchButtonText" Text="Turn On"/>
+                                </Button>
+                            </Grid>
                         </Border>
                     </StackPanel>
                     </Grid>

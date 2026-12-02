@@ -12,7 +12,7 @@ namespace EagleEye.App;
 /// <summary>The window frame: tabs, layout for wide and tall windows, the gear menu, Online/Offline and Agent Talon.</summary>
 public partial class MainWindow : Window
 {
-    private enum Page { Scan, Download, Quarantine, History }
+    private enum Page { Scan, Download, Watch, Quarantine, History }
 
     private Page _page = Page.Scan;
     private bool? _tall;
@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         RefreshMenu();
         RefreshQuarantine();
         RefreshHistory();
+        RefreshWatch();
 
         Loaded += async (_, _) =>
         {
@@ -42,7 +43,7 @@ public partial class MainWindow : Window
                 await TakeScreenshotsAsync(folder);
                 return;
             }
-            SingleInstance.Listen(path => Dispatcher.BeginInvoke(async () => await OpenFromOutsideAsync(path)));
+            StartBackgroundWork();
             if (App.JustUpdated)
             {
                 Updater.CleanUpAfterUpdate();
@@ -70,6 +71,7 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded && sender != ScanTab) return;
         var page = sender == DownloadTab ? Page.Download
+            : sender == WatchTab ? Page.Watch
             : sender == QuarantineTab ? Page.Quarantine
             : sender == HistoryTab ? Page.History
             : Page.Scan;
@@ -83,11 +85,13 @@ public partial class MainWindow : Window
         _page = page;
         ScanPage.Visibility = Vis(page == Page.Scan);
         DownloadPage.Visibility = Vis(page == Page.Download);
+        WatchPage.Visibility = Vis(page == Page.Watch);
         QuarantinePage.Visibility = Vis(page == Page.Quarantine);
         HistoryPage.Visibility = Vis(page == Page.History);
         var tab = page switch
         {
             Page.Download => DownloadTab,
+            Page.Watch => WatchTab,
             Page.Quarantine => QuarantineTab,
             Page.History => HistoryTab,
             _ => ScanTab,
@@ -97,6 +101,7 @@ public partial class MainWindow : Window
         Talon.Say(page switch
         {
             Page.Download => "Got a link from a stranger? Let me look first.",
+            Page.Watch => TalonLines.WatchPage,
             Page.Quarantine => QuarantineList.Items.Count == 0 ? "Quiet shift. I like quiet." : "Everything in here stays under guard.",
             Page.History => "Every case, on record.",
             _ => "Agent on duty. Nothing gets past me.",
@@ -151,7 +156,7 @@ public partial class MainWindow : Window
             TabList.Margin = new Thickness(-8, 30, 0, 0);
             TabList.VerticalAlignment = VerticalAlignment.Top;
         }
-        foreach (var tab in new[] { ScanTab, DownloadTab, QuarantineTab, HistoryTab })
+        foreach (var tab in new[] { ScanTab, DownloadTab, WatchTab, QuarantineTab, HistoryTab })
             tab.Margin = tall ? new Thickness(0, 0, 4, 4) : new Thickness(0, 0, 0, 4);
         TopBar.Visibility = Vis(tall);
         SideDock.Visibility = Vis(!tall);
@@ -360,11 +365,7 @@ public partial class MainWindow : Window
     /// <summary>A second start (for example the right-click menu) sent a path, or "" to show the window.</summary>
     private async Task OpenFromOutsideAsync(string path)
     {
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        // Windows often only flashes the taskbar for Activate() from another start; a short Topmost brings it up.
-        Topmost = true;
-        Activate();
-        Topmost = false;
+        BringToFront();
         if (path.Length > 0) await ScanPathAsync(path);
     }
 

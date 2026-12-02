@@ -14,6 +14,10 @@
 
 </div>
 
+> [!WARNING]
+> **This is a very early version.** Not all features are fully tested. Use Eagle Eye at your own risk, and be careful.
+> Undo buttons are there to help, but do not count on them.
+
 ---
 
 ## 🦅 What is this?

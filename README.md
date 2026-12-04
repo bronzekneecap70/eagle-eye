@@ -82,6 +82,20 @@ You can also compare a downloaded file with the code (SHA-256, SHA-1 or MD5) tha
 **Restore** puts it back where it was. **Delete Forever** asks first.
 **Scan History** keeps your last 100 checks, on your PC only.
 
+### Watch (optional)
+
+The **Watch** tab lets Eagle Eye check new things for you while it runs. Every watch is off until you turn it on.
+
+| Watch | What it does |
+|---|---|
+| Downloads Watch | When a download finishes, Eagle Eye scans the new file in your Downloads folder and shows a small pop-up with the verdict. |
+| USB Drive Check | When you connect a drive, a pop-up asks if Eagle Eye may scan it. Nothing is scanned until you click **Scan Drive**. |
+| Copied Link Check | When you copy a web link, Eagle Eye checks the address on your PC (the link is never opened or sent). A green light means all clear; a red or yellow light that blinks means a warning sign. |
+| Start with Windows | Starts Eagle Eye next to the clock when you sign in, so the watches keep working after a restart. It asks first and has **Undo**. |
+
+With a watch on, the **X** button keeps Eagle Eye in the notification area, next to the clock. Click the eagle icon
+there to open it again; right-click it and choose **Exit** to stop the watches.
+
 ### Right-click menu (optional)
 
 Click the **gear**, then **Right-click menu**, to add **Scan with Eagle Eye** to the right-click menu of files and
@@ -110,6 +124,7 @@ Short version: **your files never leave your PC.**
 - ❌ No account, no ads, no tracking.
 - ❌ It never sends a file or a file name, and never your user name or PC name.
 - ❌ It never asks for admin rights.
+- ❌ Copied Link Check only looks at copied text to see if it is a web link. It never opens, sends or logs the link.
 - ✅ **You control the network with one button.** The button at the top left shows **Online** or **Offline**.
   Every new download of Eagle Eye starts **Offline**. Offline, it makes no connections at all.
 - ✅ Online, Eagle Eye connects only for these:

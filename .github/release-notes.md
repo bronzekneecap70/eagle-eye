@@ -1,11 +1,11 @@
-The first public release of Eagle Eye: check a file, a folder or a download link for signs of harm before you open it.
+Eagle Eye 1.1: the new **Watch** tab. Every watch is off until you turn it on.
 
-- Scan a File: your antivirus, the maker's signature, name tricks, programs in disguise, zip contents and where the file came from, in one word: CLEARED, SUSPECT, THREAT or NOT CHECKED.
-- Scan a Folder: up to 500 files at once, for example your Downloads folder.
-- Check a Download: checks a link without opening it, and compares a download with the code on its website.
-- Quarantine: locks a risky file away so it cannot run. Restore it at any time.
-- Check Online (optional): sends only the file's fingerprint, never the file, and only after you say yes.
-- Optional right-click menu, light and dark themes, holiday costumes for Agent Talon.
+- Downloads Watch: scans each new download and shows a small pop-up with the verdict.
+- USB Drive Check: asks to scan a drive when you connect it. Nothing is scanned until you click Scan Drive.
+- Copied Link Check: checks a web link when you copy it, on your PC only. Green light = all clear; a blinking light = a warning sign.
+- Start with Windows (optional): Eagle Eye starts next to the clock, so the watches keep working after a restart.
+- With a watch on, the X button keeps Eagle Eye next to the clock. Right-click the eagle icon there to exit.
 
-Download **EagleEye.exe** below. It is one portable file: no install, no admin rights. Windows may show a blue
-"Windows protected your PC" box the first time: click **More info**, then **Run anyway**.
+Already have Eagle Eye 1.0? Click the gear, then **Check for Updates**. New here? Download **EagleEye.exe** below.
+It is one portable file: no install, no admin rights. Windows may show a blue "Windows protected your PC" box the
+first time: click **More info**, then **Run anyway**.

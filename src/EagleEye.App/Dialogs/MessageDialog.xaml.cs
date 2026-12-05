@@ -51,6 +51,9 @@ public partial class MessageDialog : Window
         return dialog._choice;
     }
 
+    /// <summary>A dialog that is not shown modally, for the layout screenshots only.</summary>
+    public static Window Preview(string title, string message) => new MessageDialog(title, message, null, new[] { "OK" });
+
     public static bool Confirm(Window? owner, string title, string message, string yes, string no = "Cancel", string? detail = null) =>
         Show(owner, title, message, detail, yes, no) == 0;
 }

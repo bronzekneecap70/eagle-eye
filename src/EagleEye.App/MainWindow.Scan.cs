@@ -151,6 +151,7 @@ public partial class MainWindow
         Talon.Say("Checking the lists. Only the fingerprint goes out.");
         var online = await OnlineCheck.LookUpAsync(facts.Sha256, facts.Sha1);
         OnlineButton.IsEnabled = true;
+        if (!ReferenceEquals(_facts, facts)) return; // another file was scanned meanwhile: keep its result on screen
         ShowScanResult(facts with { Online = online }, remember: false);
         ScanFindings.Visibility = Visibility.Visible;
         DetailsText.Text = "Hide Details";

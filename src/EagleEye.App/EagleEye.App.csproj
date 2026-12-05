@@ -18,7 +18,7 @@
     <Company>Pixel Posse</Company>
     <Description>Checks files and download links for signs of harm. Your files never leave your PC.</Description>
     <!-- A "-test" version is a test build. -->
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
 
     <!-- Reproducible build without local paths or debug files in the .exe. -->
     <Deterministic>true</Deterministic>

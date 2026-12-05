@@ -66,6 +66,7 @@ public partial class MainWindow
                     await Task.Delay(2200); // layout, bubble pop-in and typing
                     Save(root, Path.Combine(folder, $"{sizeName}-{theme.ToString().ToLowerInvariant()}-{page}.png"), withMenu: false);
                 }
+                if (sizeName == "1-window") await SaveWhatsNewAsync(Path.Combine(folder, $"9-whats-new-{theme.ToString().ToLowerInvariant()}.png"));
                 if (sizeName == "1-window") await SavePopupsAsync(Path.Combine(folder, $"8-popups-{theme.ToString().ToLowerInvariant()}.png"));
                 ResetScanPage();
                 ShowPage(Page.Scan, speak: false);
@@ -92,6 +93,30 @@ public partial class MainWindow
 
         Log.Info("screenshots", "Done");
         Application.Current.Shutdown(0);
+    }
+
+    /// <summary>The What's New pop-up with this version's lines.</summary>
+    private async Task SaveWhatsNewAsync(string path)
+    {
+        var dialog = MessageDialog.Preview(WhatsNewTitle, WhatsNewText(WhatsNew.Notes[0].Lines));
+        dialog.Show();
+        await Task.Delay(600);
+        if (dialog.Content is FrameworkElement content)
+        {
+            var w = content.ActualWidth;
+            var h = content.ActualHeight;
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(dialog.Background, null, new Rect(0, 0, w, h));
+                dc.DrawImage(Render(content, w, h), new Rect(0, 0, w, h));
+            }
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(Render(visual, w, h)));
+            using var file = File.Create(path);
+            encoder.Save(file);
+        }
+        dialog.Close();
     }
 
     /// <summary>The four kinds of watch pop-ups, shown in the screen corner, saved one under the other.</summary>

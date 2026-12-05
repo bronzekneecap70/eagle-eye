@@ -24,6 +24,12 @@ public static class WatchRules
         return !UnfinishedEndings.Contains(ending);
     }
 
+    /// <summary>
+    /// True while a browser is still busy with a file in Downloads: Firefox first makes an empty file with the final
+    /// name and writes into "name.part" beside it. Eagle Eye waits for the real file.
+    /// </summary>
+    public static bool StillDownloading(long size, bool partFileExists) => size == 0 || partFileExists;
+
     /// <summary>The longest text that still counts as one copied link.</summary>
     public const int MaxLinkLength = 2048;
 

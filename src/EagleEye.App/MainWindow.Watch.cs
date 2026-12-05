@@ -322,6 +322,12 @@ public partial class MainWindow
             long size;
             try { size = new FileInfo(path).Length; }
             catch (IOException) { continue; }
+            // Firefox: an empty file with the final name while "name.part" fills up. Wait for the real file.
+            if (WatchRules.StillDownloading(size, File.Exists(path + ".part")))
+            {
+                lastSize = -1;
+                continue;
+            }
             if (size == lastSize)
             {
                 try

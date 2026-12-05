@@ -20,6 +20,9 @@ public partial class App : Application
     /// <summary>Set by "--background" (Start with Windows): start in the notification area when a watch is on.</summary>
     public static bool StartHidden { get; private set; }
 
+    /// <summary>True when Eagle Eye's data folder was already there at start: this PC ran Eagle Eye before.</summary>
+    public static bool ExistingUser { get; private set; }
+
     /// <summary>The code of the last error, for the bug report.</summary>
     public static string? LastErrorCode { get; private set; }
 
@@ -40,6 +43,7 @@ public partial class App : Application
             return;
         }
 
+        ExistingUser = Directory.Exists(AppData.Folder);
         DispatcherUnhandledException += OnUnhandledException;
         Log.CleanUpOldFiles();
         Log.Info("app", $"Start, version {AppData.Version}, {AppData.WindowsVersion}{(ScreenshotFolder is null ? "" : ", screenshot mode")}");

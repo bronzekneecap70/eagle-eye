@@ -48,12 +48,12 @@ public partial class MainWindow : Window
             {
                 Updater.CleanUpAfterUpdate();
                 Talon.Say($"Upgrade complete. Version {AppData.Version} on duty.");
-                MessageDialog.Show(this, "Eagle Eye is updated", $"You now have Eagle Eye {AppData.Version}. Your quarantine, history and settings stay.");
             }
             else if (Network.CanUse)
             {
                 _ = CheckUpdatesQuietlyAsync();
             }
+            ShowWhatsNew();
             if (App.StartPath is { } start)
             {
                 await ScanPathAsync(start);
@@ -64,6 +64,34 @@ public partial class MainWindow : Window
                 : "Agent on duty. Nothing gets past me.");
         };
     }
+
+    // ---------- What's New (family rule 24) ----------
+
+    private const string WhatsNewFile = "whatsnew.json";
+
+    /// <summary>After an update: one pop-up with what changed. A new user sees nothing. Shown once per version.</summary>
+    private void ShowWhatsNew()
+    {
+        string? lastSeen = null;
+        try
+        {
+            if (AppData.Load(WhatsNewFile) is { } json)
+                lastSeen = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("seen").GetString();
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException) { }
+
+        var lines = WhatsNew.LinesFor(AppData.Version, lastSeen, App.ExistingUser || App.JustUpdated);
+        if (!AppData.Version.Contains('-'))
+            AppData.Save(WhatsNewFile, System.Text.Json.JsonSerializer.Serialize(new { seen = AppData.Version }));
+        if (lines.Count > 0) MessageDialog.Show(this, WhatsNewTitle, WhatsNewText(lines));
+        else if (App.JustUpdated)
+            MessageDialog.Show(this, "Eagle Eye is updated", $"You now have Eagle Eye {AppData.Version}. Your quarantine, history and settings stay.");
+    }
+
+    private static string WhatsNewTitle => $"What's New in Eagle Eye {AppData.Version}";
+
+    private static string WhatsNewText(IReadOnlyList<string> lines) =>
+        string.Join("\n", lines.Select(l => "•  " + l)) + "\n\nYour quarantine, history and settings stay.";
 
     // ---------- Tabs ----------
 

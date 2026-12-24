@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <!-- Only for the notification-area icon (NotifyIcon). WPF has none. -->
     <UseWindowsForms>true</UseWindowsForms>
@@ -18,7 +18,7 @@
     <Company>Pixel Posse</Company>
     <Description>Checks files and download links for signs of harm. Your files never leave your PC.</Description>
     <!-- A "-test" version is a test build. -->
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
 
     <!-- Reproducible build without local paths or debug files in the .exe. -->
     <Deterministic>true</Deterministic>
@@ -43,7 +43,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EagleEye.Core\EagleEye.Core.csproj" />
     <!-- Reads which antivirus Windows Security Center reports as on (read only). -->
-    <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.Management" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

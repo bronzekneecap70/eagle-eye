@@ -8,6 +8,10 @@ public static class WhatsNew
 {
     public static readonly IReadOnlyList<(string Version, string[] Lines)> Notes = new[]
     {
+        ("1.1.2", new[]
+        {
+            "Now built on .NET 10, Microsoft's current long-term version, so it gets Windows security fixes again (support for .NET 8 ended in November 2026).",
+        }),
         ("1.1.1", new[]
         {
             "Downloads Watch waits until a download is really finished. Firefox downloads no longer give an extra pop-up for an empty file.",

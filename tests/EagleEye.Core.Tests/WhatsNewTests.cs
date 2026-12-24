@@ -13,15 +13,16 @@ public static class WhatsNewTests
 
     public static void UpdatedUserWithoutSavedVersionSeesThisVersion()
     {
-        var lines = WhatsNew.LinesFor("1.1.1", null, existingUser: true);
+        var lines = WhatsNew.LinesFor(WhatsNew.Notes[0].Version, null, existingUser: true);
         Assert.Equal(WhatsNew.Notes[0].Lines.Length, lines.Count);
     }
 
     public static void UpdateFromOlderSeesEveryNewerVersion()
     {
-        var lines = WhatsNew.LinesFor("1.1.1", "1.0.0", existingUser: true);
+        var current = WhatsNew.Notes[0].Version;
+        var lines = WhatsNew.LinesFor(current, WhatsNew.Notes[2].Version, existingUser: true);
         Assert.Equal(WhatsNew.Notes[0].Lines.Length + WhatsNew.Notes[1].Lines.Length, lines.Count);
-        Assert.Equal(WhatsNew.Notes[0].Lines.Length, WhatsNew.LinesFor("1.1.1", "1.1.0", existingUser: true).Count);
+        Assert.Equal(WhatsNew.Notes[0].Lines.Length, WhatsNew.LinesFor(current, WhatsNew.Notes[1].Version, existingUser: true).Count);
     }
 
     public static void CurrentVersionHasNotes()

@@ -182,7 +182,7 @@ released files by fingerprint, so it shows **Pixel Posse: \<app\> \<version\>** 
 
 ## 🛠️ Build it yourself
 
-Windows, .NET 8 SDK, Python 3 with `fonttools`:
+Windows, .NET 10 SDK, Python 3 with `fonttools`:
 
 ```
 python assets/fetch_fonts.py
